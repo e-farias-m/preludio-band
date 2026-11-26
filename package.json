@@ -2,6 +2,7 @@
   "name": "preludio-band",
   "version": "2.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "commonjs",
   "description": "First notes on your band instrument — fingerings, notes, and your first sounds.",
   "scripts": {
