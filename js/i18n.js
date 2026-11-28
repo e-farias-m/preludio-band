@@ -657,9 +657,6 @@ TRANSLATIONS.pt = {
   "sprint": "sprint",
   "note": "nota",
   "song": "música",
-  "Alto Sax": "Sax alto",
-  "Fr. Horn": "Trompa",
-  "Euph.": "Euf.",
   "Ready, {name}?": "Pronto, {name}?",
   "Full Scale": "Escala completa",
   "Complete a song": "Concluir uma música",
@@ -1039,9 +1036,6 @@ TRANSLATIONS.fr = {
   "Keep it fresh": "Garder en mémoire",
   "Build speed": "Gagner en vitesse",
   "Apply your notes": "Appliquer vos notes",
-  "Alto Sax": "Sax alto",
-  "Euph.": "Euph.",
-  "Fr. Horn": "Cor",
   "Ready, {name}?": "Prêt, {name}?",
   "First Steps": "Premiers pas",
   "First Song": "Première chanson",
@@ -1641,7 +1635,6 @@ const PT_EXTRA = {
   "Aim slightly down, as if blowing across the top of a bottle.": "Direcione o ar um pouco para baixo, como se soprasse sobre a boca de uma garrafa.",
   "All done — nice work!": "Tudo pronto — bom trabalho!",
   "Almost There": "Quase lá",
-  "Alto Sax": "Sax alto",
   "Appearance": "Aparência",
   "Audio analysis not supported here.": "Análise de áudio não suportada aqui.",
   "Audio failed to load.": "Falha ao carregar o áudio.",
@@ -1675,7 +1668,6 @@ const PT_EXTRA = {
   "Done": "Feito",
   "Ear training": "Treino auditivo",
   "Error reading file.": "Erro ao ler o arquivo.",
-  "Euph.": "Eufônio",
   "E♭ key": "Chave de Mi♭",
   "Faster": "Mais rápido",
   "Finger gym": "Academia de dedos",
@@ -1689,7 +1681,6 @@ const PT_EXTRA = {
   "First Steps": "Primeiros passos",
   "First Steps: Complete your first lesson": "Primeiros passos: conclua sua primeira aula",
   "Flat Third": "Terça bemol",
-  "Fr. Horn": "Trompa",
   "Fri": "Sex",
   "Full Octave": "Oitava completa",
   "Full Octave: Learn all 8 notes on an instrument": "Oitava completa: aprenda as 8 notas de um instrumento",
@@ -1964,9 +1955,9 @@ const PT_EXTRA = {
 
 Object.assign(TRANSLATIONS.pt, Object.fromEntries(Object.entries(PT_EXTRA).filter(([k]) => !(k in TRANSLATIONS.pt))));
 
-const PT_INSTRUMENTS = { 'Flute': 'Flauta', 'Clarinet': 'Clarinete', 'Alto Sax': 'Sax alto', 'Oboe': 'Oboé', 'Bassoon': 'Fagote',
-  'Trumpet': 'Trompete', 'Trombone': 'Trombone', 'Fr. Horn': 'Trompa', 'Euph.': 'Eufônio', 'Tuba': 'Tuba',
-  'Glockenspiel': 'Glockenspiel', 'Snare': 'Caixa' };
+const PT_INSTRUMENTS = { 'Flute': 'Flauta', 'Clarinet': 'Clarinete', 'Alto Saxophone': 'Saxofone Alto', 'Oboe': 'Oboé', 'Bassoon': 'Fagote',
+  'Trumpet': 'Trompete', 'Trombone': 'Trombone', 'French Horn': 'Trompa', 'Euphonium': 'Eufônio', 'Tuba': 'Tuba',
+  'Glockenspiel': 'Glockenspiel', 'Snare Drum': 'Caixa' };
 const PT_WELCOME = { "Welcome!": "Bem-vindo!" };
 Object.assign(TRANSLATIONS.pt, PT_WELCOME);
 const FR_WELCOME = { "Welcome!": "Bienvenue !" };
@@ -2106,7 +2097,7 @@ Object.assign(TRANSLATIONS.pt, {
   "One translation per line: English = Translated. Leave empty to use default.": "Uma tradução por linha: Inglês = Traduzido. Deixe vazio para usar o padrão.",
   "How this app works": "Como este app funciona",
   "Seventh Heaven": "Sétimo Céu",
-  "Snare": "Caixa",
+  "Snare Drum": "Caixa",
   "Glockenspiel": "Glockenspiel",
   "Follow your lesson path": "Siga o seu caminho de aulas",
   "See it, then check it": "Veja, depois teste",
@@ -2196,7 +2187,7 @@ Object.assign(TRANSLATIONS.fr, {
   "Clear all custom translations for this language?": "Effacer toutes les traductions personnalisées pour cette langue ?",
   "One translation per line: English = Translated. Leave empty to use default.": "Une traduction par ligne : anglais = traduit. Laissez vide pour utiliser la valeur par défaut.",
   "Seventh Heaven": "Septième ciel",
-  "Snare": "Caisse claire",
+  "Snare Drum": "Caisse claire",
   "Glockenspiel": "Glockenspiel",
   "Tempo preset": "Préréglage de tempo",
   "Preset…": "Préréglages…",

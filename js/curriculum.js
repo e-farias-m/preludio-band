@@ -583,7 +583,7 @@ const CURRICULUM = {
 
   // ── ALTO SAXOPHONE (Eb) ─────────────────────────────────────────────────
   'alto-saxophone': {
-    id: 'alto-saxophone', name: 'Alto Saxophone', shortName: 'Alto Sax',
+    id: 'alto-saxophone', name: 'Alto Saxophone', shortName: 'Alto Saxophone',
     clef: 'treble', fingeringType: 'saxophone', isTransposing: true, transposeSemitones: -9, available: true, family: 'single-reed',
     accentColor: '#F0B840',
     lessons: [
@@ -1313,7 +1313,7 @@ const CURRICULUM = {
     ]
   },
   'french-horn': {
-    id: 'french-horn', name: 'French Horn', shortName: 'Fr. Horn',
+    id: 'french-horn', name: 'French Horn', shortName: 'French Horn',
     clef: 'treble', fingeringType: 'horn', isTransposing: true, transposeSemitones: -7, available: true, family: 'brass',
     accentColor: '#E8845A',
     lessons: [
@@ -1503,7 +1503,7 @@ const CURRICULUM = {
     ]
   },
   'euphonium': {
-    id: 'euphonium', name: 'Euphonium', shortName: 'Euph.',
+    id: 'euphonium', name: 'Euphonium', shortName: 'Euphonium',
     clef: 'bass', fingeringType: 'euphonium', isTransposing: false, available: true, family: 'brass',
     accentColor: '#D8C34A',
     lessons: [
@@ -1968,7 +1968,7 @@ const CURRICULUM = {
 
   // ── SNARE DRUM (percussion) ──────────────────────────────────────────────
   'snare-drum': {
-    id: 'snare-drum', name: 'Snare Drum', shortName: 'Snare',
+    id: 'snare-drum', name: 'Snare Drum', shortName: 'Snare Drum',
     clef: 'percussion', fingeringType: 'snare', isTransposing: false, available: true,
     accentColor: '#E85D5D', family: 'percussion',
     lessons: [
