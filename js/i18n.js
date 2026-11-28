@@ -925,7 +925,6 @@ TRANSLATIONS.fr = {
   "Switch instrument": "Changer d'instrument",
   "Ready for your first lesson": "Prêt pour votre première leçon",
   "First notes, first wins.": "Premières notes, premières victoires.",
-  "Pick a recorder to start your very first lessons — fingerings, notes, and your first sounds.": "Choisissez un instrument pour commencer vos premières leçons — doigtés, notes et vos premiers sons.",
   "Practice today to start a streak!": "Pratiquez aujourd'hui pour commencer une série !",
   "No badges yet": "Aucun badge pour l'instant",
   "Focus areas": "Points à travailler",
