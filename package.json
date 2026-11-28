@@ -1,12 +1,12 @@
 {
   "name": "preludio-band",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "commonjs",
   "description": "First notes on your band instrument — fingerings, notes, and your first sounds.",
   "scripts": {
-    "test": "node test-curriculum.js && node test-app.js && node test-graphics.js",
+    "test": "node test-a11y.js && node test-curriculum.js && node test-app.js && node test-graphics.js",
     "test:all": "node test-curriculum.js && node test-app.js && node test-graphics.js"
   }
 }

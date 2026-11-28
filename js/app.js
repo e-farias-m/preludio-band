@@ -1267,7 +1267,7 @@ function showTranslationEditor() {
     <div class="name-modal" style="max-width:600px;width:90%;max-height:80vh;overflow:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h3 style="margin:0">${t('Edit translations')} (${lang.toUpperCase()})</h3>
-        <button class="btn-icon" data-action="close-translation-editor" style="background:none;border:none;cursor:pointer;font-size:24px;">✕</button>
+        <button class="btn-icon" aria-label="${t('Close')}" data-action="close-translation-editor" style="background:none;border:none;cursor:pointer;font-size:24px;">✕</button>
       </div>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${t('One translation per line: English = Translated. Leave empty to use default.')}</p>
       <textarea id="translation-editor-textarea" style="width:100%;min-height:300px;font-family:monospace;font-size:12px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface);color:var(--text-primary);"></textarea>
@@ -1641,7 +1641,7 @@ function renderSelectScreen() {
       ${instrumentArea}
       ${badgesHtml}
       ${reportHtml}
-      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.0</div>
+      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.1</div>
     </div>`;
 }
 
@@ -1651,7 +1651,7 @@ function renderSettingsScreen() {
   return `
     <div class="screen active settings-screen">
       <div class="settings-header">
-        <button class="btn-icon" data-action="close-settings" style="background:none;border:none;cursor:pointer;font-size:24px;">←</button>
+        <button class="btn-icon" aria-label="${t('Close')}" data-action="close-settings" style="background:none;border:none;cursor:pointer;font-size:24px;">←</button>
         <h2>${t('Settings')}</h2>
       </div>
       <div class="settings-body">
@@ -1737,7 +1737,7 @@ function renderTutorialScreen() {
   return `
     <div class="screen active tutorial-screen">
       <div class="app-header">
-        <button class="header-back" data-action="tutorial-finish" title="${t('Skip the tour')}">✕</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="tutorial-finish" title="${t('Skip the tour')}">✕</button>
         <div class="header-title">${t('Quick tour')}</div>
       </div>
       <div class="tutorial-body">
@@ -1880,7 +1880,7 @@ function renderMapScreen() {
   return `
     <div class="screen active">
       <div class="app-header">
-        <button class="header-back" data-action="go-select">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="go-select">←</button>
         <div class="header-title">${t(inst.shortName)}</div>
         <div class="header-progress">
           <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
@@ -1940,7 +1940,7 @@ function renderFirstSoundScreen() {
   return `
     <div class="screen active first-sound-screen">
       <div class="app-header">
-        <button class="header-back" data-action="close-first-sound">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-first-sound">←</button>
         <div class="header-title">${t('First sound')} · ${t(inst.shortName)}</div>
       </div>
       <div class="lesson-body">
@@ -1970,7 +1970,7 @@ function renderLookupScreen() {
     return `
       <div class="screen active lookup-screen">
         <div class="app-header">
-          <button class="header-back" data-action="close-lookup">←</button>
+          <button class="header-back" aria-label="${t('Back')}" data-action="close-lookup">←</button>
           <div class="header-title">${t('Fingering chart')} · ${t(inst.shortName)}</div>
         </div>
         <div class="lesson-body">
@@ -2004,7 +2004,7 @@ function renderLookupScreen() {
   return `
     <div class="screen active lookup-screen">
       <div class="app-header">
-        <button class="header-back" data-action="close-lookup">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-lookup">←</button>
         <div class="header-title">${t('Fingering chart')} · ${t(inst.shortName)}</div>
       </div>
       <div class="lesson-body">
@@ -2083,7 +2083,7 @@ function renderPracticeScreen() {
   return `
     <div class="screen active practice-screen">
       <div class="app-header">
-        <button class="header-back" data-action="close-practice">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-practice">←</button>
         <div class="header-title">${t('Practice')} · ${t(inst.shortName)}</div>
       </div>
       <div class="lesson-body">
@@ -2131,7 +2131,7 @@ function renderEarScreen() {
     return `
       <div class="screen active ear-screen">
         <div class="app-header">
-          <button class="header-back" data-action="close-ear">←</button>
+          <button class="header-back" aria-label="${t('Back')}" data-action="close-ear">←</button>
           <div class="header-title">${t('Call & response')}</div>
         </div>
         <div class="lesson-body">
@@ -2175,7 +2175,7 @@ function renderEarScreen() {
   return `
     <div class="screen active ear-screen">
       <div class="app-header">
-        <button class="header-back" data-action="close-ear">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-ear">←</button>
         <div class="header-title">${t('Call & response')} · ${t(inst.shortName)}</div>
       </div>
       <div class="lesson-body">
@@ -2327,7 +2327,7 @@ function renderReportScreen() {
   return `
     <div class="screen active report-screen">
       <div class="app-header">
-        <button class="header-back" data-action="close-report">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-report">←</button>
         <div class="header-title">${t('Practice report')}</div>
       </div>
       <div class="lesson-body">
@@ -2384,7 +2384,7 @@ function renderAnalyticsScreen() {
   return `
     <div class="screen active analytics-screen">
       <div class="analytics-header">
-        <button class="header-back" data-action="close-analytics">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-analytics">←</button>
         <h2>${t('Your Stats')}</h2>
       </div>
       <div class="analytics-body">
@@ -2465,7 +2465,7 @@ function renderDigestScreen(now = new Date()) {
   return `
     <div class="screen active digest-screen">
       <div class="app-header">
-        <button class="header-back" data-action="close-digest">←</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="close-digest">←</button>
         <div class="header-title">${t('Weekly digest')}</div>
       </div>
       <div class="lesson-body">
@@ -2508,7 +2508,7 @@ function renderSprintView(inst) {
     return `
       <div class="screen active practice-screen">
         <div class="app-header">
-          <button class="header-back" data-action="exit-sprint">✕</button>
+          <button class="header-back" aria-label="${t('Back')}" data-action="exit-sprint">✕</button>
           <div class="header-title">${title}</div>
         </div>
         <div class="complete-layout">
@@ -2546,7 +2546,7 @@ function renderSprintView(inst) {
   return `
     <div class="screen active practice-screen sprint-screen">
       <div class="app-header">
-        <button class="header-back" data-action="exit-sprint">✕</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="exit-sprint">✕</button>
         <div class="sprint-hud">
           <div class="sprint-timer" id="sprint-timer">${remain}</div>
           <div class="sprint-score">${t('Score')} <b id="sprint-score">${s.score}</b></div>
@@ -2629,7 +2629,7 @@ function renderLessonScreen() {
   const showHeader = APP.phase !== 'complete';
   const header = showHeader ? `
       <div class="app-header">
-        <button class="header-back" data-action="exit-lesson">✕</button>
+        <button class="header-back" aria-label="${t('Back')}" data-action="exit-lesson">✕</button>
         <div class="header-progress" style="margin-left:0; flex:1;">
           <div class="progress-bar-track" style="flex:1; width:auto;"><div class="progress-bar-fill" style="width:${phasePercent(APP.phase)}%"></div></div>
         </div>
