@@ -897,7 +897,7 @@ const Graphics = (() => {
       // centre groove + pegs
       svg += `<line x1="${x + natW / 2}" y1="${natY + 4}" x2="${x + natW / 2}" y2="${natY + natH - 4}" stroke="#9B978F" stroke-width="1"/>`;
       svg += `<circle cx="${x + natW / 2}" cy="${natY + 6}" r="1.6" fill="#2B2B2B"/><circle cx="${x + natW / 2}" cy="${natY + natH - 6}" r="1.6" fill="#2B2B2B"/>`;
-      svg += `<text x="${x + natW / 2}" y="${natY + natH + 10}" font-size="7" font-weight="${isHl ? '800' : '700'}" fill="${isHl ? '#111' : '#3E2412'}" text-anchor="middle" font-family="var(--pauta-font-sans),sans-serif">${noteNames[i]}${i >= 7 ? '′' : ''}</text>`;
+      svg += `<text x="${x + natW / 2}" y="${natY + natH + 10}" font-size="7" font-weight="${isHl ? '800' : '700'}" fill="${isHl ? '#111' : '#3E2412'}" text-anchor="middle" font-family="system-ui,sans-serif">${noteNames[i]}${i >= 7 ? '′' : ''}</text>`;
     }
     // Back row: accidental bars sitting *between* naturals in the gap.
     // Narrower than the gap so they read as in-between, e.g. C♯ between C
@@ -912,7 +912,7 @@ const Graphics = (() => {
       const x = gapCenter - accW / 2;
       svg += `<rect x="${x}" y="${accY}" width="${accW}" height="${accH}" rx="2" fill="#6E6A68" stroke="#24211D" stroke-width="1"/>`;
       svg += `<circle cx="${gapCenter}" cy="${accY + 5}" r="1.2" fill="#24211D"/><circle cx="${gapCenter}" cy="${accY + accH - 5}" r="1.2" fill="#24211D"/>`;
-      svg += `<text x="${gapCenter}" y="${accY - 3}" font-size="5.5" font-weight="700" fill="#3E2412" text-anchor="middle" font-family="var(--pauta-font-sans),sans-serif">${accNames[k]}</text>`;
+      svg += `<text x="${gapCenter}" y="${accY - 3}" font-size="5.5" font-weight="700" fill="#3E2412" text-anchor="middle" font-family="system-ui,sans-serif">${accNames[k]}</text>`;
     }
     // With no note selected, point into the case rather than accidentally at
     // E5, which happens to sit at the centre of this keyboard drawing.
@@ -935,13 +935,13 @@ const Graphics = (() => {
     const cx = 65;
     let svg = `<svg viewBox="0 0 130 130" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">`;
     // Snare drum (circle)
-    svg += `<ellipse cx="${cx}" cy="55" rx="42" ry="14" fill="#21204A" stroke="#524F70" stroke-width="2"/>`;
+    svg += `<ellipse cx="${cx}" cy="55" rx="42" ry="14" fill="#21204A" stroke="var(--dg-ink-dim)" stroke-width="2"/>`;
     svg += `<ellipse cx="${cx}" cy="50" rx="42" ry="14" fill="#161530" stroke="${accentColor}" stroke-width="2"/>`;
     // Stick (hand indicator)
     svg += `<line x1="${cx - 10}" y1="20" x2="${cx}" y2="48" stroke="${accentColor}" stroke-width="3" stroke-linecap="round"/>`;
     svg += `<circle cx="${cx}" cy="95" r="20" fill="${accentColor}" />`;
     svg += `<text x="${cx}" y="102" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">${hand}</text>`;
-    svg += `<text x="${cx}" y="126" font-size="9" fill="#8986A8" text-anchor="middle" font-weight="600">HAND</text>`;
+    svg += `<text x="${cx}" y="126" font-size="9" fill="var(--dg-ink-dim)" text-anchor="middle" font-weight="600">HAND</text>`;
     svg += `</svg>`;
     return svg;
   }
