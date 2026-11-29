@@ -15,6 +15,7 @@ const APP = {
   screen: 'select',
   instrumentId: null,
   lessonIndex: 0,
+  referenceLessonIndex: null,
   phase: 'present',
   quiz: null,
   // Mixed quiz set for note lessons: the note being taught plus prior notes.
@@ -1641,7 +1642,7 @@ function renderSelectScreen() {
       ${instrumentArea}
       ${badgesHtml}
       ${reportHtml}
-      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.3</div>
+      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.4</div>
     </div>`;
 }
 
@@ -1807,6 +1808,8 @@ function renderMapScreen() {
   const total = inst.lessons.length + instImported.length;
   const doneCount = inst.lessons.filter(l => prog.completed[l.id]).length + instImported.filter(s => prog.completed[s.id]).length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
+  const nextLessonIndex = inst.lessons.findIndex((l, i) => l && !l.libraryOnly && !prog.completed[l.id] && isLessonUnlocked(APP.instrumentId, i));
+  const nextLesson = nextLessonIndex >= 0 ? inst.lessons[nextLessonIndex] : null;
   const learnedCount = getLearnedNotes(APP.instrumentId).length;
   const practiceReady = learnedCount >= 2;
   const bestSight = getSprintBest(APP.instrumentId, SPRINT_MODES.SIGHT);
@@ -1861,6 +1864,7 @@ function renderMapScreen() {
             </span>
             <span class="node-status">${completed ? `<span class="stars">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</span>` : (unlocked ? '<span class="node-go">›</span>' : '<span>🔒</span>')}</span>
           </button>
+          ${unlocked && !isReview && !isSongLesson(lesson) ? `<button class="node-reference" data-action="open-reference" data-index="${i}" aria-label="${t('View reference')}">👁</button>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -1900,6 +1904,23 @@ function renderMapScreen() {
           <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
           <div class="progress-label">${doneCount}/${total}</div>
         </div>
+      </div>
+      <div class="course-progress">
+        <div class="course-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="course-progress-fill" style="width:${pct}%"></div></div>
+        <div class="course-progress-label">${doneCount} / ${total}</div>
+      </div>
+      <section class="continue-card">
+        <div class="continue-copy">
+          <div class="continue-kicker">${t('Continue where you left off')}</div>
+          <div class="continue-title">${escapeHtml(nextLesson ? t(nextLesson.noteName) : t('All lessons complete'))}</div>
+          <div class="continue-sub">${escapeHtml(t(inst.shortName))} · ${nextLessonIndex >= 0 ? nextLessonIndex + 1 : total} / ${total}</div>
+        </div>
+        ${nextLessonIndex >= 0 ? `<button class="btn" data-action="open-lesson" data-index="${nextLessonIndex}">${t('Start')}</button>` : ''}
+      </section>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-value">${getLevel()}</div><div class="stat-label">${t('Level')}</div></div>
+        <div class="stat-card"><div class="stat-value">${getTotalXp()}</div><div class="stat-label">${t('XP')}</div></div>
+        <div class="stat-card"><div class="stat-value">${getCurrentStreak()}</div><div class="stat-label">${t('Day streak')}</div></div>
       </div>
       <div class="map-body">
         ${renderPlanCard(APP.instrumentId)}
@@ -3289,6 +3310,7 @@ function render() {
   else if (APP.screen === 'first-sound') app.innerHTML = renderFirstSoundScreen();
   else if (APP.screen === 'lookup') app.innerHTML = renderLookupScreen();
   else if (APP.screen === 'lesson') app.innerHTML = renderLessonScreen();
+  if (APP.referenceLessonIndex != null) app.insertAdjacentHTML('beforeend', renderReferenceOverlay());
   if (typeof applyI18nToDOM === 'function') applyI18nToDOM();
   renderToolWidget();
   const _logoFixed = document.getElementById('app-logo-fixed');
@@ -3618,7 +3640,7 @@ function stopTuner() {
 
 function startTuner() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast(t('Microphone not available for tuning.'));
+    showToast(t('Microphone access is not available in this browser. Use the secure live site and allow microphone access.'));
     return;
   }
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -3647,9 +3669,19 @@ function startTuner() {
       APP.tuner.frame = requestAnimationFrame(loop);
     };
     loop();
-  }).catch(() => {
+  }).catch(err => {
     if (APP.tuner) APP.tuner.running = false;
-    showToast(t('Could not access the microphone.'));
+    const name = err && err.name;
+    if (name === 'TimeoutError') {
+      mediaRequest.then(s => s.getTracks().forEach(tr => tr.stop())).catch(() => {});
+      showToast(t('No microphone response — check permission and try again.'));
+    } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+      showToast(t('Microphone permission denied — allow it in your browser, then try again.'));
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      showToast(t('No microphone found — connect one and try again.'));
+    } else {
+      showToast(t('Microphone unavailable on this device.'));
+    }
     renderToolWidget();
   });
 }
@@ -4015,6 +4047,16 @@ function handleAction(action, el) {
       APP.sprint = null;
       APP.pickingInstrument = false;
       APP.screen = 'select';
+      render();
+      break;
+
+    case 'open-reference': {
+      APP.referenceLessonIndex = parseInt(el.dataset.index, 10);
+      render();
+      break;
+    }
+    case 'close-reference':
+      APP.referenceLessonIndex = null;
       render();
       break;
 
