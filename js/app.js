@@ -1641,7 +1641,7 @@ function renderSelectScreen() {
       ${instrumentArea}
       ${badgesHtml}
       ${reportHtml}
-      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.2</div>
+      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.3</div>
     </div>`;
 }
 
@@ -1819,6 +1819,7 @@ function renderMapScreen() {
     const unlocked = isLessonUnlocked(APP.instrumentId, i);
     const completed = !!prog.completed[lesson.id];
     const isReview = isReviewLesson(lesson);
+    const starCount = completed ? prog.completed[lesson.id].stars : 0;
 
     let stateCls = 'locked';
     let inner = `<span class="map-node-lock">🔒</span>`;
@@ -1851,10 +1852,16 @@ function renderMapScreen() {
 
     return `
       <div class="map-node-wrap">
-        ${connector}
-        <div class="map-node ${stateCls}" ${action}>${inner}</div>
-        <div class="map-node-label">${label}</div>
-        ${masteryHtml}
+        <div class="lesson-node ${stateCls}">
+          <button class="node-main" ${action}${unlocked ? '' : ' disabled'}>
+            <span class="lesson-icon ${isSongLesson(lesson) ? 'song' : 'note'}">${isReview ? '⟳' : (unlocked ? escapeHtml(String(label).charAt(0)) : '🔒')}</span>
+            <span class="node-copy">
+              <span class="node-title">${label}</span>
+              <span class="node-desc">${isSongLesson(lesson) ? t('Song') : t('Note')}</span>
+            </span>
+            <span class="node-status">${completed ? `<span class="stars">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</span>` : (unlocked ? '<span class="node-go">›</span>' : '<span>🔒</span>')}</span>
+          </button>
+        </div>
       </div>`;
   }).join('');
 
@@ -1870,10 +1877,17 @@ function renderMapScreen() {
     const connector = inst.lessons.length > 0 || i > 0 ? `<div class="map-connector ${prevDone ? 'done' : ''}"></div>` : '';
     return `
       <div class="map-node-wrap">
-        ${connector}
-        <div class="map-node ${stateCls}" data-action="open-imported-song" data-imported-index="${i}">${inner}</div>
-        <div class="map-node-label">${escapeHtml(t(s.noteName))}</div>
-        <button class="btn-icon" data-action="delete-imported-song" data-imported-index="${i}" title="Delete imported song" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--error);margin-top:2px">✕ Delete</button>
+        <div class="lesson-node ${stateCls}">
+          <button class="node-main" data-action="open-imported-song" data-imported-index="${i}">
+            <span class="lesson-icon song">♫</span>
+            <span class="node-copy">
+              <span class="node-title">${escapeHtml(t(s.noteName))}</span>
+              <span class="node-desc">${t('Imported')}</span>
+            </span>
+            <span class="node-status">${completed ? `<span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>` : '<span class="node-go">›</span>'}</span>
+          </button>
+          <button class="node-reference" data-action="delete-imported-song" data-imported-index="${i}" aria-label="${t('Delete imported song')}">✕</button>
+        </div>
       </div>`;
   }).join('');
 
