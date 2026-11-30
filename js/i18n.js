@@ -893,6 +893,9 @@ TRANSLATIONS.pt = {
 // French (Canadian French) translations - starter set
 TRANSLATIONS.fr = {
   "Language": "Langue",
+  "English (Canada)": "Anglais (Canada)",
+  "Português (Brasil)": "Portugais (Brésil)",
+  "Français (Canada)": "Français du Canada",
   "Welcome to Preludio Band!": "Bienvenue au Preludio Band !",
   "What's your name?": "Quel est votre nom ?",
   "Your name...": "Votre nom...",
@@ -1886,6 +1889,9 @@ const PT_EXTRA = {
   "Getting there — keep practicing!": "Quase lá — continue praticando!",
   "Keep it fresh": "Mantenha em dia",
   "Language": "Idioma",
+  "English (Canada)": "Inglês (Canadá)",
+  "Português (Brasil)": "Português do Brasil",
+  "Français (Canada)": "Francês (Canadá)",
   "Learn all 8 notes on an instrument": "Aprenda todas as 8 notas de um instrumento",
   "Listen back, then compare with the model.": "Ouça de volta e depois compare com o modelo.",
   "Next question": "Próxima pergunta",
