@@ -113,8 +113,9 @@ check(diagrams > 0, 'no fingering diagrams rendered');
     'trombone slide does not derive a note from the slide position alone');
   check(!a.includes('half out') && !a.includes('fully out'),
     'trombone slide has no distance cues');
-  check((a.match(/font-size="10"/g) || []).length >= 7,
-    'trombone ruler shows all seven positions');
+  for (let i = 1; i <= 7; i++) {
+    check(a.includes(`>${i}</text>`), `trombone ruler shows position ${i}`);
+  }
   const plain = Graphics.fingeringSVG('trombone', f.fingeringState, tb.accentColor, 100);
   check(!plain.includes('>F<'), 'quiz diagrams omit the note label');
 }

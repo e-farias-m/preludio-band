@@ -802,37 +802,44 @@ const Graphics = (() => {
   }
 
   // ── TROMBONE SLIDE POSITION DIAGRAM ──────────────────────────────────────
-  // Slide only: two rails with a U-curve at the moving end, a seven-position
-  // ruler, and the lesson's actual note. The note must be passed in because a
-  // slide position can stand for several notes (1st = F and B♭, 4th = D and G).
+  // Yamaha-style side view: a fixed gold outline of the instrument with the
+  // extended part of the slide marked in the accent colour. The note must be
+  // passed in because a slide position can stand for several notes (1st = F
+  // and B♭, 4th = D and G).
   function tromboneFingeringSVG(position, accentColor = 'var(--accent-trombone)', size = 130, noteName = '') {
     const pos = Math.max(1, Math.min(7, position || 1));
-    const w = 200, h = 130;
-    const topY = 28, botY = 46, base = 24, spacing = 22;
-    const slideEnd = base + (pos - 1) * spacing;
-    const midY = (topY + botY) / 2;
+    const w = 280, h = 150;
+    const topY = 52, botY = 76, midY = 64;
+    const base = 96, spacing = 24, slideEnd = base + (pos - 1) * spacing;
+    const OUTLINE = INK_DIM;
 
     let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
-    // Full travel of the slide, as a faint guide
-    svg += `<line x1="${base}" y1="${topY}" x2="${base + 6 * spacing}" y2="${topY}" stroke="${INK_DIM}" stroke-width="1.5" stroke-dasharray="3,3"/>`;
-    svg += `<line x1="${base}" y1="${botY}" x2="${base + 6 * spacing}" y2="${botY}" stroke="${INK_DIM}" stroke-width="1.5" stroke-dasharray="3,3"/>`;
-    // The slide itself
-    svg += `<line x1="${base}" y1="${topY}" x2="${slideEnd}" y2="${topY}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<line x1="${base}" y1="${botY}" x2="${slideEnd}" y2="${botY}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<path d="M${slideEnd} ${topY} Q${slideEnd + 15} ${midY} ${slideEnd} ${botY}" fill="none" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<line x1="${base + 7}" y1="${topY}" x2="${base + 7}" y2="${botY}" stroke="${INK_DIM}" stroke-width="3" stroke-linecap="round"/>`;
+    // Mouthpiece and tuning slide loop at the left
+    svg += `<circle cx="22" cy="${midY}" r="6" fill="${OUTLINE}" stroke="${OUTLINE}" stroke-width="1"/>`;
+    svg += `<path d="M28 ${topY} Q16 ${midY} 28 ${botY}" fill="none" stroke="${OUTLINE}" stroke-width="7" stroke-linecap="round"/>`;
+    // Bell flaring upward
+    svg += `<path d="M88 ${topY} Q112 38 132 16 Q138 10 144 16 L144 ${topY} Z" fill="${OUTLINE}" stroke="${OUTLINE}" stroke-width="1.2"/>`;
+    svg += `<ellipse cx="138" cy="14" rx="7" ry="4" fill="${OPEN}" stroke="${OUTLINE}" stroke-width="1"/>`;
+    // Fixed outer slide: two rails and the U at the far end
+    svg += `<line x1="28" y1="${topY}" x2="256" y2="${topY}" stroke="${OUTLINE}" stroke-width="7" stroke-linecap="round"/>`;
+    svg += `<line x1="28" y1="${botY}" x2="256" y2="${botY}" stroke="${OUTLINE}" stroke-width="7" stroke-linecap="round"/>`;
+    svg += `<path d="M256 ${topY} Q272 ${midY} 256 ${botY}" fill="none" stroke="${OUTLINE}" stroke-width="7" stroke-linecap="round"/>`;
+    // Crossbar
+    svg += `<line x1="86" y1="${topY}" x2="86" y2="${botY}" stroke="${OUTLINE}" stroke-width="5" stroke-linecap="round"/>`;
+    // Extended part of the slide
+    svg += `<line x1="${base}" y1="${topY}" x2="${slideEnd}" y2="${topY}" stroke="${accentColor}" stroke-width="6" stroke-linecap="round"/>`;
+    svg += `<line x1="${base}" y1="${botY}" x2="${slideEnd}" y2="${botY}" stroke="${accentColor}" stroke-width="6" stroke-linecap="round"/>`;
 
-    // Position ruler: all seven positions, current one highlighted
-    svg += `<line x1="${base}" y1="74" x2="${base + 6 * spacing}" y2="74" stroke="${INK_DIM}" stroke-width="1"/>`;
+    // Position ruler with all seven marks; the active one uses the accent
+    svg += `<line x1="${base}" y1="104" x2="${base + 6 * spacing}" y2="104" stroke="${INK_DIM}" stroke-width="1"/>`;
     for (let i = 1; i <= 7; i++) {
       const x = base + (i - 1) * spacing;
-      svg += `<line x1="${x}" y1="70" x2="${x}" y2="78" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += `<text x="${x}" y="92" font-size="10" fill="${INK_DIM}" text-anchor="middle">${i}</text>`;
+      const active = i === pos;
+      svg += `<line x1="${x}" y1="100" x2="${x}" y2="108" stroke="${active ? accentColor : INK_DIM}" stroke-width="1.5"/>`;
+      svg += `<text x="${x}" y="122" font-size="12" font-weight="${active ? 800 : 500}" fill="${active ? accentColor : INK_DIM}" text-anchor="middle">${i}</text>`;
     }
-    svg += `<circle cx="${slideEnd}" cy="74" r="11" fill="${accentColor}" stroke="#fff" stroke-width="1.5"/>`;
-    svg += `<text x="${slideEnd}" y="78" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${pos}</text>`;
     if (noteName) {
-      svg += `<text x="${w / 2}" y="122" font-size="21" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteName}</text>`;
+      svg += `<text x="${w / 2}" y="144" font-size="18" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteName}</text>`;
     }
     svg += `</svg>`;
     return svg;
