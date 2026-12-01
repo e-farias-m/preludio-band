@@ -1745,7 +1745,7 @@ button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2
   background: color-mix(in srgb, var(--accent-warm) 12%, var(--bg-card));
 }
 .lookup-card-locked { opacity: 0.6; }
-.lookup-card-svg { display: flex; align-items: center; justify-content: center; height: 52px; }
+.lookup-card-svg { display: flex; align-items: center; justify-content: center; height: 84px; }
 .lookup-card-name { font-size: 13px; font-weight: 700; }
 .lookup-legend {
   background: var(--bg-card);

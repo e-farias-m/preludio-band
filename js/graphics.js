@@ -538,86 +538,79 @@ const Graphics = (() => {
   }
 
   // ── BRASS VALVE FINGERING DIAGRAM (trumpet, euphonium, tuba) ────────────
-  // A clean vector instrument: leadpipe, three valve casings and a flared
-  // bell. The valve buttons are the only active parts — a pressed valve
-  // takes the instrument's accent colour. The larger bells and extra loops
-  // distinguish euphonium and tuba from the trumpet.
+  // Portrait layout so the instrument stays legible in the small lesson-list
+  // and quiz thumbnails. A flared bell, tuning slide and valve crooks sit
+  // around the three valve casings; pressed buttons take the accent colour.
   function valveFingeringSVG(fingeringState, accentColor = 'var(--accent-trumpet)', size = 130, instrument = 'trumpet') {
     const states = (fingeringState || []).slice(0, 3);
     const cfg = {
-      trumpet: { bellH: 66, loops: 0 },
-      euphonium: { bellH: 84, loops: 1 },
-      tuba: { bellH: 98, loops: 2 }
-    }[instrument] || { bellH: 66, loops: 0 };
+      trumpet: { bell: 46, loops: 0 },
+      euphonium: { bell: 58, loops: 1 },
+      tuba: { bell: 68, loops: 2 }
+    }[instrument] || { bell: 46, loops: 0 };
 
-    const w = 320, h = 180, midY = 88;
-    const casings = [126, 156, 186];
+    const w = 130, h = 200;
+    const casings = [34, 65, 96];
     let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
 
-    // Mouthpiece and leadpipe
-    svg += `<path d="M10 ${midY} L22 ${midY} L26 ${midY - 7} L34 ${midY - 7} L34 ${midY + 7} L26 ${midY + 7} Z" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1.2"/>`;
-    svg += `<line x1="34" y1="${midY}" x2="118" y2="${midY}" stroke="${HOUSING}" stroke-width="13" stroke-linecap="round"/>`;
-    svg += `<line x1="34" y1="${midY}" x2="118" y2="${midY}" stroke="${HOUSING_EDGE}" stroke-width="1" opacity="0.6"/>`;
-    // Tuning slide loop under the leadpipe
-    svg += `<path d="M52 ${midY + 6} Q52 ${midY + 20} 66 ${midY + 20} Q80 ${midY + 20} 80 ${midY + 6}" fill="none" stroke="${HOUSING_EDGE}" stroke-width="5" stroke-linecap="round"/>`;
+    // Bell at the top
+    const bw = cfg.bell;
+    svg += `<path d="M${65 - bw / 2} 46 L${65 + bw / 2} 46 L${65 + 15} 12 L${65 - 15} 12 Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<ellipse cx="65" cy="12" rx="15" ry="5" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<path d="M${65 - bw / 2 + 4} 42 L${65 - 11} 16" stroke="#fff" stroke-width="2" opacity="0.35"/>`;
+    // Bell throat
+    svg += `<rect x="59" y="40" width="12" height="18" rx="4" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1"/>`;
 
-    // Main valve block tubing
-    svg += `<line x1="116" y1="${midY}" x2="236" y2="${midY}" stroke="${HOUSING}" stroke-width="15" stroke-linecap="round"/>`;
-    svg += `<line x1="116" y1="${midY}" x2="236" y2="${midY}" stroke="${HOUSING_EDGE}" stroke-width="1" opacity="0.6"/>`;
-
-    // Bell
-    const half = cfg.bellH / 2;
-    svg += `<path d="M232 ${midY - 10} Q268 ${midY - 10} 298 ${midY - half} L306 ${midY - half} Q312 ${midY} 306 ${midY + half} L298 ${midY + half} Q268 ${midY + 10} 232 ${midY + 10} Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="305" cy="${midY}" rx="6" ry="${half - 3}" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<path d="M240 ${midY - 7} Q272 ${midY - 7} 298 ${midY - half + 4}" fill="none" stroke="#fff" stroke-width="2" opacity="0.35"/>`;
-
-    // Large tubing loops for euphonium / tuba
+    // Extra tubing loops for the larger instruments
     for (let i = 0; i < cfg.loops; i++) {
-      const y = 122 + i * 14;
-      svg += `<path d="M${120 + i * 6} 100 Q${100 + i * 6} ${y} ${138 + i * 6} ${y} Q${172 + i * 6} ${y} ${172 + i * 6} ${midY + 9}" fill="none" stroke="${HOUSING}" stroke-width="9" stroke-linecap="round"/>`;
-      svg += `<path d="M${120 + i * 6} 100 Q${100 + i * 6} ${y} ${138 + i * 6} ${y} Q${172 + i * 6} ${y} ${172 + i * 6} ${midY + 9}" fill="none" stroke="${HOUSING_EDGE}" stroke-width="1" opacity="0.6"/>`;
+      const x = 16 + i * 12;
+      svg += `<path d="M${x + 12} 92 Q${x - 2} 118 ${x + 12} 146" fill="none" stroke="${HOUSING}" stroke-width="7" stroke-linecap="round"/>`;
     }
 
-    // Valve casings, stems and buttons
+    // Valve casings and buttons
     casings.forEach((cx, i) => {
       const pressed = !!states[i];
-      svg += `<rect x="${cx - 11}" y="66" width="22" height="58" rx="10" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-      svg += `<line x1="${cx}" y1="66" x2="${cx}" y2="52" stroke="${HOUSING_EDGE}" stroke-width="4" stroke-linecap="round"/>`;
-      svg += `<circle cx="${cx}" cy="46" r="10" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
-      svg += `<circle cx="${cx - 3}" cy="43" r="3" fill="#fff" opacity="0.45"/>`;
-      // Slide crook below each casing
-      svg += `<path d="M${cx - 11} 112 Q${cx} 132 ${cx + 11} 112" fill="none" stroke="${HOUSING_EDGE}" stroke-width="4" stroke-linecap="round"/>`;
-      svg += `<text x="${cx}" y="160" font-size="13" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
+      svg += `<rect x="${cx - 11}" y="64" width="22" height="90" rx="11" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+      svg += `<line x1="${cx}" y1="64" x2="${cx}" y2="56" stroke="${HOUSING_EDGE}" stroke-width="4" stroke-linecap="round"/>`;
+      svg += `<circle cx="${cx}" cy="50" r="10" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
+      svg += `<circle cx="${cx - 3}" cy="47" r="3" fill="#fff" opacity="0.45"/>`;
+      // Slide crook under each valve
+      svg += `<path d="M${cx - 11} 142 Q${cx} 158 ${cx + 11} 142" fill="none" stroke="${HOUSING_EDGE}" stroke-width="4" stroke-linecap="round"/>`;
+      svg += `<text x="${cx}" y="180" font-size="13" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
     });
+
+    // Leadpipe and mouthpiece at the bottom
+    svg += `<line x1="18" y1="166" x2="112" y2="166" stroke="${HOUSING}" stroke-width="7" stroke-linecap="round"/>`;
+    svg += `<path d="M58 186 L72 186 L70 196 L60 196 Z" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1"/>`;
+    svg += `<line x1="65" y1="166" x2="65" y2="186" stroke="${HOUSING}" stroke-width="6" stroke-linecap="round"/>`;
 
     svg += `</svg>`;
     return svg;
   }
 
   // ── FRENCH HORN FINGERING DIAGRAM ──────────────────────────────────────
-  // Circular vector horn. The three valves sit on the right of the coil;
-  // pressing one fills its circular button with the accent colour.
+  // Portrait vector horn: coiled tubing on the left, valve block and three
+  // round buttons on the right. Pressed valves fill with the accent colour.
   function hornFingeringSVG(fingeringState, accentColor = 'var(--accent-brass)', size = 130) {
     const states = (fingeringState || []).slice(0, 3);
-    const w = 220, h = 200;
+    const w = 130, h = 200;
     let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
-    // Coiled tubing
-    svg += `<circle cx="104" cy="100" r="76" fill="none" stroke="${HOUSING}" stroke-width="13"/>`;
-    svg += `<circle cx="104" cy="100" r="76" fill="none" stroke="${HOUSING_EDGE}" stroke-width="1" opacity="0.6"/>`;
-    svg += `<circle cx="104" cy="100" r="55" fill="none" stroke="${HOUSING}" stroke-width="11"/>`;
-    // Bell on the left
-    svg += `<path d="M34 74 Q10 74 8 100 Q10 126 34 126 Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="11" cy="100" rx="6" ry="25" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    // Mouthpipe to the right
-    svg += `<path d="M180 100 Q204 100 208 82" fill="none" stroke="${HOUSING}" stroke-width="10" stroke-linecap="round"/>`;
-    svg += `<ellipse cx="209" cy="79" rx="7" ry="5" fill="${HOUSING_EDGE}"/>`;
-    // Valve block
-    svg += `<rect x="140" y="80" width="44" height="54" rx="8" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    [152, 168, 184].forEach((cx, i) => {
+
+    svg += `<circle cx="60" cy="96" r="58" fill="none" stroke="${HOUSING}" stroke-width="11"/>`;
+    svg += `<circle cx="60" cy="96" r="58" fill="none" stroke="${HOUSING_EDGE}" stroke-width="1" opacity="0.6"/>`;
+    svg += `<circle cx="60" cy="96" r="38" fill="none" stroke="${HOUSING}" stroke-width="9"/>`;
+    // Bell at lower left
+    svg += `<path d="M24 78 Q6 84 4 104 Q8 124 26 130 Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<ellipse cx="7" cy="104" rx="5" ry="19" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    // Mouthpipe curving out to the right
+    svg += `<path d="M100 82 Q118 66 122 48" fill="none" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
+    svg += `<ellipse cx="123" cy="46" rx="6" ry="4" fill="${HOUSING_EDGE}"/>`;
+    // Valve block and buttons
+    svg += `<rect x="93" y="92" width="30" height="66" rx="7" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    [101, 119, 137].forEach((cy, i) => {
       const pressed = !!states[i];
-      svg += `<circle cx="${cx}" cy="72" r="9" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
-      svg += `<circle cx="${cx - 2.5}" cy="69.5" r="2.5" fill="#fff" opacity="0.45"/>`;
-      svg += `<text x="${cx}" y="164" font-size="12" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
+      svg += `<circle cx="108" cy="${cy}" r="7" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
+      svg += `<text x="108" y="${cy + 3}" font-size="8" font-weight="700" fill="${pressed ? '#fff' : INK_DIM}" text-anchor="middle">${i + 1}</text>`;
     });
     svg += `</svg>`;
     return svg;
@@ -861,55 +854,51 @@ const Graphics = (() => {
   }
 
   // ── TROMBONE SLIDE POSITION DIAGRAM ──────────────────────────────────────
-  // A vector trombone: fixed bell and leadpipe, with the outer slide drawn
-  // out to the selected position. Positions 1-7 run from fully in to fully
-  // out; the marker below names the note and how far the slide is extended.
+  // Portrait vector trombone: fixed bell and leadpipe, with the outer slide
+  // drawn out to the selected position. Positions 1-7 run from fully in to
+  // fully out; the marker below names the note and how far the slide extends.
   function tromboneFingeringSVG(position, accentColor = 'var(--accent-trombone)', size = 130) {
     const pos = Math.max(1, Math.min(7, position || 1));
-    const w = 300, h = 150;
-    const topY = 48, botY = 70, slideBase = 108, spacing = 24;
+    const w = 180, h = 200;
+    const topY = 52, botY = 70, slideBase = 56, spacing = 15;
     const slideEnd = slideBase + (pos - 1) * spacing;
     const cues = { 2: 'a touch out', 3: 'just out', 4: 'half out', 5: 'mostly out', 6: 'nearly out', 7: 'fully out' };
     const noteNames = { 1: 'B♭', 2: 'A', 3: 'A♭', 4: 'G', 5: 'G♭', 6: 'F', 7: 'E' };
 
     let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
 
-    // Bell flare (left) and fixed tubing
-    svg += `<path d="M46 ${topY} Q26 ${topY} 12 ${(topY + botY) / 2 - 24} L12 ${(topY + botY) / 2 + 24} Q26 ${botY} 46 ${botY} Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="14" cy="${(topY + botY) / 2}" rx="6" ry="23" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<line x1="46" y1="${topY}" x2="${slideBase + 8}" y2="${topY}" stroke="${HOUSING}" stroke-width="9" stroke-linecap="round"/>`;
-    svg += `<line x1="46" y1="${botY}" x2="${slideBase + 8}" y2="${botY}" stroke="${HOUSING}" stroke-width="9" stroke-linecap="round"/>`;
-    // Bell-to-slide bow
-    svg += `<path d="M${slideBase + 8} ${topY} Q${slideBase + 20} ${(topY + botY) / 2} ${slideBase + 8} ${botY}" fill="none" stroke="${HOUSING}" stroke-width="9" stroke-linecap="round"/>`;
+    // Bell flare and fixed tubing
+    svg += `<path d="M38 ${topY} Q24 ${topY} 10 ${(topY + botY) / 2 - 22} L10 ${(topY + botY) / 2 + 22} Q24 ${botY} 38 ${botY} Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<ellipse cx="12" cy="${(topY + botY) / 2}" rx="5" ry="21" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<line x1="38" y1="${topY}" x2="${slideBase + 8}" y2="${topY}" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
+    svg += `<line x1="38" y1="${botY}" x2="${slideBase + 8}" y2="${botY}" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
+    svg += `<path d="M${slideBase + 8} ${topY} Q${slideBase + 18} ${(topY + botY) / 2} ${slideBase + 8} ${botY}" fill="none" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
 
-    // Stationary inner slide tubes (faint)
-    svg += `<line x1="${slideBase}" y1="${topY}" x2="272" y2="${topY}" stroke="${HOUSING_EDGE}" stroke-width="2" stroke-dasharray="3,2"/>`;
-    svg += `<line x1="${slideBase}" y1="${botY}" x2="272" y2="${botY}" stroke="${HOUSING_EDGE}" stroke-width="2" stroke-dasharray="3,2"/>`;
+    // Stationary inner slide tubes
+    svg += `<line x1="${slideBase}" y1="${topY}" x2="150" y2="${topY}" stroke="${HOUSING_EDGE}" stroke-width="2" stroke-dasharray="3,2"/>`;
+    svg += `<line x1="${slideBase}" y1="${botY}" x2="150" y2="${botY}" stroke="${HOUSING_EDGE}" stroke-width="2" stroke-dasharray="3,2"/>`;
 
-    // Moving outer slide, highlighted to the current position
+    // Moving outer slide
     svg += `<line x1="${slideBase}" y1="${topY}" x2="${slideEnd}" y2="${topY}" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
     svg += `<line x1="${slideBase}" y1="${botY}" x2="${slideEnd}" y2="${botY}" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<path d="M${slideEnd} ${topY} Q${slideEnd + 14} ${(topY + botY) / 2} ${slideEnd} ${botY}" fill="none" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
-    // Slide crossbar and grip
-    svg += `<line x1="${slideBase + 10}" y1="${topY}" x2="${slideBase + 10}" y2="${botY}" stroke="${accentColor}" stroke-width="3"/>`;
-    svg += `<circle cx="${slideEnd + 7}" cy="${(topY + botY) / 2}" r="5" fill="${accentColor}"/>`;
+    svg += `<path d="M${slideEnd} ${topY} Q${slideEnd + 12} ${(topY + botY) / 2} ${slideEnd} ${botY}" fill="none" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
+    svg += `<line x1="${slideBase + 8}" y1="${topY}" x2="${slideBase + 8}" y2="${botY}" stroke="${accentColor}" stroke-width="3"/>`;
+    svg += `<circle cx="${slideEnd + 6}" cy="${(topY + botY) / 2}" r="4" fill="${accentColor}"/>`;
 
     // Mouthpiece at the back of the leadpipe
-    svg += `<path d="M252 ${topY - 6} L268 ${topY - 8} L270 ${topY + 8} L252 ${topY + 6} Z" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1"/>`;
+    svg += `<path d="M140 ${topY - 5} L156 ${topY - 7} L158 ${topY + 7} L140 ${topY + 5} Z" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1"/>`;
 
-    // Position ruler — only the current position is marked
-    svg += `<line x1="${slideBase}" y1="94" x2="${slideBase + 6 * spacing}" y2="94" stroke="${INK_DIM}" stroke-width="1"/>`;
+    // Position ruler with only the current position highlighted
+    svg += `<line x1="${slideBase}" y1="108" x2="${slideBase + 6 * spacing}" y2="108" stroke="${INK_DIM}" stroke-width="1"/>`;
     for (let i = 1; i <= 7; i++) {
       const x = slideBase + (i - 1) * spacing;
-      svg += `<line x1="${x}" y1="90" x2="${x}" y2="98" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += `<text x="${x}" y="110" font-size="8" fill="${INK_DIM}" text-anchor="middle">${i}</text>`;
+      svg += `<line x1="${x}" y1="104" x2="${x}" y2="112" stroke="${INK_DIM}" stroke-width="1"/>`;
+      svg += `<text x="${x}" y="126" font-size="9" fill="${INK_DIM}" text-anchor="middle">${i}</text>`;
     }
-    svg += `<circle cx="${slideEnd}" cy="94" r="11" fill="${accentColor}" stroke="#fff" stroke-width="1.5"/>`;
-    svg += `<text x="${slideEnd}" y="98" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">${pos}</text>`;
-    svg += `<text x="${slideEnd}" y="132" font-size="11" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteNames[pos]}</text>`;
-    if (cues[pos]) {
-      svg += `<text x="${slideEnd}" y="146" font-size="8" fill="${accentColor}" text-anchor="middle">${cues[pos]}</text>`;
-    }
+    svg += `<circle cx="${slideEnd}" cy="108" r="11" fill="${accentColor}" stroke="#fff" stroke-width="1.5"/>`;
+    svg += `<text x="${slideEnd}" y="112" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">${pos}</text>`;
+    svg += `<text x="90" y="158" font-size="13" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteNames[pos]}</text>`;
+    if (cues[pos]) svg += `<text x="90" y="178" font-size="10" fill="${accentColor}" text-anchor="middle">${cues[pos]}</text>`;
 
     svg += `</svg>`;
     return svg;
