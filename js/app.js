@@ -1696,7 +1696,7 @@ function renderSettingsScreen() {
 function buildTutorialSlides(inst) {
   const firstNote = getNoteLessons(inst.id)[0];
   const noteArt = firstNote
-    ? `<div class="tutorial-visual">${Graphics.fingeringSVG(inst.fingeringType, firstNote.fingeringState, instAccent(inst), 106, (firstNote.degree != null ? firstNote.degree - 1 : -1))}${Graphics.staffSVG({ pos: firstNote.staffStep, accidental: firstNote.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 74 })}</div>`
+    ? `<div class="tutorial-visual">${Graphics.fingeringSVG(inst.fingeringType, firstNote.fingeringState, instAccent(inst), 106, (firstNote.degree != null ? firstNote.degree - 1 : -1), firstNote.noteName)}${Graphics.staffSVG({ pos: firstNote.staffStep, accidental: firstNote.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 74 })}</div>`
     : '';
   const instrumentArt = `<div class="tutorial-visual tutorial-visual-icon">${Graphics.instrumentIconSVG(inst.id, 96)}</div>`;
   return [
@@ -2063,7 +2063,7 @@ function renderLookupScreen() {
   if (!selected) selected = notes[0];
   APP.lookupId = selected.id;
 
-  const bigFingering = Graphics.fingeringSVG(inst.fingeringType, selected.fingeringState, instAccent(inst), 138, (selected.degree != null ? selected.degree - 1 : -1));
+  const bigFingering = Graphics.fingeringSVG(inst.fingeringType, selected.fingeringState, instAccent(inst), 138, (selected.degree != null ? selected.degree - 1 : -1), selected.noteName);
   const staffSvg = Graphics.staffSVG({ pos: selected.staffStep, accidental: selected.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 130 });
 
   const cards = notes.map(l => {
@@ -2071,7 +2071,7 @@ function renderLookupScreen() {
     const cls = 'lookup-card'
       + (l.id === selected.id ? ' lookup-card-active' : '')
       + (learned ? '' : ' lookup-card-locked');
-    const svg = Graphics.fingeringSVG(inst.fingeringType, l.fingeringState, learned ? instAccent(inst) : '#6b6b7d', 46, (l.degree != null ? l.degree - 1 : -1));
+    const svg = Graphics.fingeringSVG(inst.fingeringType, l.fingeringState, learned ? instAccent(inst) : '#6b6b7d', inst.fingeringType === 'trombone' ? 80 : 46, (l.degree != null ? l.degree - 1 : -1), l.noteName);
     return `
       <button class="${cls}" data-action="lookup-select" data-id="${l.id}" aria-label="${escapeHtml(t(l.noteName))}">
         <div class="lookup-card-svg">${svg}</div>
@@ -2617,7 +2617,7 @@ function renderSprintView(inst) {
       cls += ' text-only';
       content = `<div class="quiz-option-note">${escapeHtml(quizDisplayNoteName(inst, opt))}</div>`;
     } else {
-      content = `<div class="quiz-option-svg">${Graphics.fingeringSVG(inst.fingeringType, opt.fingeringState, instAccent(inst), 72, (opt.degree != null ? opt.degree - 1 : -1))}</div>`;
+      content = `<div class="quiz-option-svg">${Graphics.fingeringSVG(inst.fingeringType, opt.fingeringState, instAccent(inst), inst.fingeringType === 'trombone' ? 115 : 72, (opt.degree != null ? opt.degree - 1 : -1))}</div>`;
     }
     return `<div class="${cls}" data-action="sprint-answer" data-id="${opt.id}">${content}</div>`;
   }).join('');
@@ -2719,7 +2719,7 @@ function renderLessonScreen() {
 }
 
 function renderPresentPhase(inst, lesson) {
-  const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, lesson.fingeringState, instAccent(inst), 97, (lesson.degree != null ? lesson.degree - 1 : -1));
+  const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, lesson.fingeringState, instAccent(inst), 97, (lesson.degree != null ? lesson.degree - 1 : -1), lesson.noteName);
   const isPerc = isPercussionLesson(lesson);
   const staffSvg = isPerc
     ? Graphics.melodySVG({ notes: [{ pos: 4, accidental: null, duration: 1 }, { pos: 4, accidental: null, duration: 1 }, { pos: 4, accidental: null, duration: 1 }, { pos: 4, accidental: null, duration: 1 }], clef: 'percussion', accentColor: instAccent(inst), width: 96, percussion: true, beatsPerBar: 4 })
@@ -2793,7 +2793,7 @@ function renderSongPresentPhase(inst, lesson) {
   const isLast = APP.songNoteIndex >= totalNotes - 1;
   const hasAudio = !!lesson.audioUrl;
 
-  const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, note.fingeringState, instAccent(inst), 97, (note && note.degree != null ? note.degree - 1 : -1));
+  const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, note.fingeringState, instAccent(inst), 97, (note && note.degree != null ? note.degree - 1 : -1), note.noteName);
   const staffSvg = Graphics.staffSVG({ pos: note.staffStep, accidental: note.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 96, showClef: false });
 
   const melodyNotes = [];
@@ -2979,7 +2979,7 @@ function startSongAudioPlayback(inst, lesson) {
       totalBeats += durations[i];
       const t = setTimeout(() => {
         const note = findLessonById(APP.instrumentId, id);
-        if (fingEl) fingEl.innerHTML = Graphics.fingeringSVG(inst.fingeringType, note.fingeringState, instAccent(inst), 97, (note && note.degree != null ? note.degree - 1 : -1));
+        if (fingEl) fingEl.innerHTML = Graphics.fingeringSVG(inst.fingeringType, note.fingeringState, instAccent(inst), 97, (note && note.degree != null ? note.degree - 1 : -1), note.noteName);
         if (staffEl) staffEl.innerHTML = Graphics.staffSVG({ pos: note.staffStep, accidental: note.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 96, showClef: false });
         if (nameEl) nameEl.textContent = note.noteName;
         if (progEl) progEl.textContent = tFill('Note {current} of {total}', { current: i + 1, total: noteIds.length });
@@ -3192,7 +3192,7 @@ function renderQuizPhase(inst, lesson) {
       cls += ' text-only';
       content = `<div class="quiz-option-note">${escapeHtml(quizDisplayNoteName(inst, opt))}</div>`;
     } else if (q.quizType === QUIZ_TYPES.NOTE_TO_FINGERING) {
-      content = `<div class="quiz-option-svg">${Graphics.fingeringSVG(inst.fingeringType, opt.fingeringState, instAccent(inst), 72, (opt.degree != null ? opt.degree - 1 : -1))}</div>`;
+      content = `<div class="quiz-option-svg">${Graphics.fingeringSVG(inst.fingeringType, opt.fingeringState, instAccent(inst), inst.fingeringType === 'trombone' ? 115 : 72, (opt.degree != null ? opt.degree - 1 : -1))}</div>`;
     } else if (q.quizType === QUIZ_TYPES.STAFF_TO_NOTE) {
       cls += ' text-only';
       content = `<div class="quiz-option-note">${escapeHtml(quizDisplayNoteName(inst, opt))}</div>`;
@@ -3226,7 +3226,7 @@ function renderQuizPhase(inst, lesson) {
 
 
 function renderPlayPhase(inst, lesson) {
-  const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, lesson.fingeringState, instAccent(inst), 138, (lesson.degree != null ? lesson.degree - 1 : -1));
+  const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, lesson.fingeringState, instAccent(inst), 138, (lesson.degree != null ? lesson.degree - 1 : -1), lesson.noteName);
   const cells = [1, 2, 3, 4].map(n => `<div class="beat-cell count-in" data-beat="${n}"><span class="beat-num">${n}</span></div>`).join('');
   const playCell = `<div class="beat-cell" data-beat="play">♪</div>`;
 

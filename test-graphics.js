@@ -100,6 +100,25 @@ check(diagrams > 0, 'no fingering diagrams rendered');
     'valve diagram should number the valves 1-3');
 }
 
+// ── Trombone slide shows the supplied note, not a position-derived guess ──
+{
+  const tb = CURRICULUM.trombone;
+  const f = tb.lessons.find(l => l.id === 'tb-5');   // F, 1st position
+  const bb = tb.lessons.find(l => l.id === 'tb-1');  // B♭, also 1st position
+  const a = Graphics.fingeringSVG('trombone', f.fingeringState, tb.accentColor, 100, -1, f.noteName);
+  const b = Graphics.fingeringSVG('trombone', bb.fingeringState, tb.accentColor, 100, -1, bb.noteName);
+  check(a.includes('>F<') && b.includes('B♭'),
+    'trombone slide labels the note supplied by the lesson');
+  check(!a.includes('B♭'),
+    'trombone slide does not derive a note from the slide position alone');
+  check(!a.includes('half out') && !a.includes('fully out'),
+    'trombone slide has no distance cues');
+  check((a.match(/font-size="10"/g) || []).length >= 7,
+    'trombone ruler shows all seven positions');
+  const plain = Graphics.fingeringSVG('trombone', f.fingeringState, tb.accentColor, 100);
+  check(!plain.includes('>F<'), 'quiz diagrams omit the note label');
+}
+
 // ── Home-screen icons render for every instrument ──────────────────────────
 for (const inst of Object.values(CURRICULUM)) {
   const icon = Graphics.instrumentIconSVG(inst.id, 56);

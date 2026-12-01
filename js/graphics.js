@@ -802,52 +802,38 @@ const Graphics = (() => {
   }
 
   // ── TROMBONE SLIDE POSITION DIAGRAM ──────────────────────────────────────
-  // Portrait vector trombone: fixed bell and leadpipe, with the outer slide
-  // drawn out to the selected position. Positions 1-7 run from fully in to
-  // fully out; the marker below names the note and how far the slide extends.
-  function tromboneFingeringSVG(position, accentColor = 'var(--accent-trombone)', size = 130) {
+  // Slide only: two rails with a U-curve at the moving end, a seven-position
+  // ruler, and the lesson's actual note. The note must be passed in because a
+  // slide position can stand for several notes (1st = F and B♭, 4th = D and G).
+  function tromboneFingeringSVG(position, accentColor = 'var(--accent-trombone)', size = 130, noteName = '') {
     const pos = Math.max(1, Math.min(7, position || 1));
-    const w = 180, h = 200;
-    const topY = 52, botY = 70, slideBase = 56, spacing = 15;
-    const slideEnd = slideBase + (pos - 1) * spacing;
-    const cues = { 2: 'a touch out', 3: 'just out', 4: 'half out', 5: 'mostly out', 6: 'nearly out', 7: 'fully out' };
-    const noteNames = { 1: 'B♭', 2: 'A', 3: 'A♭', 4: 'G', 5: 'G♭', 6: 'F', 7: 'E' };
+    const w = 200, h = 130;
+    const topY = 28, botY = 46, base = 24, spacing = 22;
+    const slideEnd = base + (pos - 1) * spacing;
+    const midY = (topY + botY) / 2;
 
     let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
+    // Full travel of the slide, as a faint guide
+    svg += `<line x1="${base}" y1="${topY}" x2="${base + 6 * spacing}" y2="${topY}" stroke="${INK_DIM}" stroke-width="1.5" stroke-dasharray="3,3"/>`;
+    svg += `<line x1="${base}" y1="${botY}" x2="${base + 6 * spacing}" y2="${botY}" stroke="${INK_DIM}" stroke-width="1.5" stroke-dasharray="3,3"/>`;
+    // The slide itself
+    svg += `<line x1="${base}" y1="${topY}" x2="${slideEnd}" y2="${topY}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+    svg += `<line x1="${base}" y1="${botY}" x2="${slideEnd}" y2="${botY}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+    svg += `<path d="M${slideEnd} ${topY} Q${slideEnd + 15} ${midY} ${slideEnd} ${botY}" fill="none" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
+    svg += `<line x1="${base + 7}" y1="${topY}" x2="${base + 7}" y2="${botY}" stroke="${INK_DIM}" stroke-width="3" stroke-linecap="round"/>`;
 
-    // Bell flare and fixed tubing
-    svg += `<path d="M38 ${topY} Q24 ${topY} 10 ${(topY + botY) / 2 - 22} L10 ${(topY + botY) / 2 + 22} Q24 ${botY} 38 ${botY} Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="12" cy="${(topY + botY) / 2}" rx="5" ry="21" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<line x1="38" y1="${topY}" x2="${slideBase + 8}" y2="${topY}" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
-    svg += `<line x1="38" y1="${botY}" x2="${slideBase + 8}" y2="${botY}" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
-    svg += `<path d="M${slideBase + 8} ${topY} Q${slideBase + 18} ${(topY + botY) / 2} ${slideBase + 8} ${botY}" fill="none" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
-
-    // Stationary inner slide tubes
-    svg += `<line x1="${slideBase}" y1="${topY}" x2="150" y2="${topY}" stroke="${HOUSING_EDGE}" stroke-width="2" stroke-dasharray="3,2"/>`;
-    svg += `<line x1="${slideBase}" y1="${botY}" x2="150" y2="${botY}" stroke="${HOUSING_EDGE}" stroke-width="2" stroke-dasharray="3,2"/>`;
-
-    // Moving outer slide
-    svg += `<line x1="${slideBase}" y1="${topY}" x2="${slideEnd}" y2="${topY}" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<line x1="${slideBase}" y1="${botY}" x2="${slideEnd}" y2="${botY}" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<path d="M${slideEnd} ${topY} Q${slideEnd + 12} ${(topY + botY) / 2} ${slideEnd} ${botY}" fill="none" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
-    svg += `<line x1="${slideBase + 8}" y1="${topY}" x2="${slideBase + 8}" y2="${botY}" stroke="${accentColor}" stroke-width="3"/>`;
-    svg += `<circle cx="${slideEnd + 6}" cy="${(topY + botY) / 2}" r="4" fill="${accentColor}"/>`;
-
-    // Mouthpiece at the back of the leadpipe
-    svg += `<path d="M140 ${topY - 5} L156 ${topY - 7} L158 ${topY + 7} L140 ${topY + 5} Z" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1"/>`;
-
-    // Position ruler with only the current position highlighted
-    svg += `<line x1="${slideBase}" y1="108" x2="${slideBase + 6 * spacing}" y2="108" stroke="${INK_DIM}" stroke-width="1"/>`;
+    // Position ruler: all seven positions, current one highlighted
+    svg += `<line x1="${base}" y1="74" x2="${base + 6 * spacing}" y2="74" stroke="${INK_DIM}" stroke-width="1"/>`;
     for (let i = 1; i <= 7; i++) {
-      const x = slideBase + (i - 1) * spacing;
-      svg += `<line x1="${x}" y1="104" x2="${x}" y2="112" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += `<text x="${x}" y="126" font-size="9" fill="${INK_DIM}" text-anchor="middle">${i}</text>`;
+      const x = base + (i - 1) * spacing;
+      svg += `<line x1="${x}" y1="70" x2="${x}" y2="78" stroke="${INK_DIM}" stroke-width="1"/>`;
+      svg += `<text x="${x}" y="92" font-size="10" fill="${INK_DIM}" text-anchor="middle">${i}</text>`;
     }
-    svg += `<circle cx="${slideEnd}" cy="108" r="11" fill="${accentColor}" stroke="#fff" stroke-width="1.5"/>`;
-    svg += `<text x="${slideEnd}" y="112" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">${pos}</text>`;
-    svg += `<text x="90" y="158" font-size="13" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteNames[pos]}</text>`;
-    if (cues[pos]) svg += `<text x="90" y="178" font-size="10" fill="${accentColor}" text-anchor="middle">${cues[pos]}</text>`;
-
+    svg += `<circle cx="${slideEnd}" cy="74" r="11" fill="${accentColor}" stroke="#fff" stroke-width="1.5"/>`;
+    svg += `<text x="${slideEnd}" y="78" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${pos}</text>`;
+    if (noteName) {
+      svg += `<text x="${w / 2}" y="122" font-size="21" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteName}</text>`;
+    }
     svg += `</svg>`;
     return svg;
   }
@@ -935,8 +921,8 @@ const Graphics = (() => {
     return svg;
   }
 
-  function fingeringSVG(fingeringType, fingeringState, accentColor, size = 130, highlightIdx = -1) {
-    if (fingeringType === 'trombone') return tromboneFingeringSVG(fingeringState, accentColor, size);
+  function fingeringSVG(fingeringType, fingeringState, accentColor, size = 130, highlightIdx = -1, noteName = '') {
+    if (fingeringType === 'trombone') return tromboneFingeringSVG(fingeringState, accentColor, size, noteName);
     if (fingeringType === 'flute') return fluteFingeringSVG(fingeringState, accentColor, size * 1.15);
     if (fingeringType === 'glockenspiel') return glockenspielFingeringSVG(fingeringState, accentColor, size, highlightIdx);
     if (fingeringType === 'snare') return snareFingeringSVG(fingeringState, accentColor, size);
