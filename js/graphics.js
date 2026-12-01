@@ -568,7 +568,8 @@ const Graphics = (() => {
   // Uses a cropped panel from the bundled public-domain fingering chart
   // (see THIRD_PARTY_NOTICES.md). The original red dots are covered and
   // redrawn in the app's accent colour, so only pressed keys are marked.
-  // The seven panels map to the first saxophone notes: B, A, G, C, D, E, F.
+  // Five panels are used: B, A, F, E and D. G and C have no panel with a
+  // complete fingering, so they use the accurate generated SVG instead.
   var SAX_PANEL_DOTS = {
     A: [[192, 344]],
     B: [[177, 356]],
@@ -579,21 +580,27 @@ const Graphics = (() => {
     G: [[272, 370], [272, 411]]
   };
 
+  // Only the panels whose dots are the COMPLETE fingering may be used. The
+  // source chart's A/B/C panels show B, A and G by marking just the newly
+  // added finger, so B and A use panel G/A respectively (complete), while G
+  // and C have no complete panel and fall back to the accurate SVG diagram.
   function saxPanelFor(state) {
-    var pressed = 0;
-    for (var i = 0; i <= 7; i++) if (state[i]) pressed++;
-    if (pressed <= 1) return 'A';
-    if (pressed === 2) return 'B';
-    if (pressed === 3) return 'C';
-    if (pressed === 5) return 'G';
-    if (pressed === 6) return 'F';
-    if (pressed === 7) return 'E';
-    return 'D';
+    var pressed = [];
+    for (var i = 0; i <= 7; i++) if (state[i]) pressed.push(i);
+    var key = pressed.join(',');
+    return ({
+      '1': 'A',       // B
+      '1,2': 'G',     // A
+      '1,2,3,4': 'F', // F
+      '1,2,3,4,5': 'E', // E
+      '1,2,3,4,5,6': 'D'  // D
+    })[key] || null;
   }
 
   function saxophoneFingeringSVG(fingeringState, accentColor = 'var(--accent-warm)', size = 130) {
     var state = fingeringState || [];
     var panel = saxPanelFor(state);
+    if (!panel) return woodwindFingeringSVG(state, accentColor, size, 'saxophone');
     var w = 360, h = 750;
     var width = size * 1.15;
     var height = width * h / w;
