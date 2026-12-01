@@ -796,92 +796,65 @@ const Graphics = (() => {
   }
 
   // ── FLUTE FINGERING DIAGRAM (transverse — drawn horizontally) ───────────
-  // Unlike the other woodwinds the flute is held sideways, so its diagram is
-  // horizontal: embouchure at the left, keys across the body, thumb Bb lever
-  // hanging below. (The flute data never uses the generic register/little-
-  // finger slots, so they are not drawn here.)
-  // Full Boehm (closed-G#) flute, player perspective.
-  // fingeringState = [Thumb(Bb lever), L1, L2, L3, R1, R2, R3, C-foot, Eb]
-  // G#, C#, B lever and trill keys have no separate state in the curriculum,
-  // so they are drawn for completeness in their usual resting state (open)
-  // for these beginner notes — band directors can still identify each key.
+  // Full Boehm (closed-G#) flute, player perspective. fingeringState =
+  // [Thumb(Bb lever), L1, L2, L3, R1, R2, R3, C-foot, Eb].
   function fluteFingeringSVG(fingeringState, accentColor = 'var(--accent-flute)', size = 130) {
     const [thumb, h1, h2, h3, h4, h5, h6, h7, rp2] = fingeringState || [];
-    const tubeY = 62, tubeH = 24, tubeLeft = 16, tubeRight = 250;
-    const midY = tubeY + tubeH / 2;
-    // Main tone holes: L1 L2 L3 | R1 R2 R3
+    const tubeY = 62, tubeH = 24, tubeLeft = 16, tubeRight = 250, midY = tubeY + tubeH / 2;
     const L = [88, 110, 132], R = [162, 184, 206];
-    const mainXs = [...L, ...R];
-    const mainStates = [h1, h2, h3, h4, h5, h6];
+    const mainXs = [...L, ...R], mainStates = [h1, h2, h3, h4, h5, h6];
 
-    let svg = `<svg viewBox="0 0 280 130" width="${size}" height="${size * 130 / 280}" xmlns="http://www.w3.org/2000/svg">`;
+    let svg = `<svg viewBox="0 0 280 130" width="${size}" height="${(size * 130 / 280).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
 
-    // Body tube (head + body + foot joints)
+    // Body: head joint, body joint and foot joint with a highlight strip
     svg += `<rect x="${tubeLeft}" y="${tubeY}" width="${tubeRight - tubeLeft}" height="${tubeH}" rx="${tubeH / 2}" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<line x1="70" y1="${tubeY}" x2="70" y2="${tubeY + tubeH}" stroke="${INK_DIM}" stroke-width="1.5"/>`;
-    svg += `<line x1="196" y1="${tubeY}" x2="196" y2="${tubeY + tubeH}" stroke="${INK_DIM}" stroke-width="1.5"/>`;
-    // Crown (left end cap)
-    svg += `<path d="M${tubeLeft} ${tubeY + 2} Q${tubeLeft - 8} ${midY} ${tubeLeft} ${tubeY + tubeH - 2}" stroke="${INK_DIM}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-    // Embouchure / lip plate
-    svg += `<ellipse cx="44" cy="${midY}" rx="12" ry="8" fill="${HOUSING}" stroke="${INK_DIM}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="44" cy="${midY}" rx="5" ry="3" fill="${OPEN}"/>`;
+    svg += `<rect x="${tubeLeft + 4}" y="${tubeY + 3}" width="${tubeRight - tubeLeft - 8}" height="4" rx="2" fill="#fff" opacity="0.4"/>`;
+    svg += `<line x1="70" y1="${tubeY}" x2="70" y2="${tubeY + tubeH}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<line x1="196" y1="${tubeY}" x2="196" y2="${tubeY + tubeH}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    // Crown and foot cap
+    svg += `<path d="M${tubeLeft} ${tubeY + 2} Q${tubeLeft - 9} ${midY} ${tubeLeft} ${tubeY + tubeH - 2}" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    svg += `<path d="M${tubeRight} ${tubeY + 2} Q${tubeRight + 9} ${midY} ${tubeRight} ${tubeY + tubeH - 2}" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+    // Raised lip plate and embouchure hole
+    svg += `<ellipse cx="44" cy="${midY}" rx="13" ry="9" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1"/>`;
+    svg += `<ellipse cx="44" cy="${midY}" rx="9" ry="6" fill="${HOUSING}" stroke="${INK_DIM}" stroke-width="1"/>`;
+    svg += `<ellipse cx="44" cy="${midY}" rx="4.5" ry="2.8" fill="${OPEN}"/>`;
 
-    // ── Thumb levers (B natural + Bb lever, the TH key) ──
-    // B lever: small key above the tube near the head; TH (Bb): below.
-    const bX = 60, thX = 66;
-    svg += `<line x1="${bX}" y1="${tubeY}" x2="${bX}" y2="${tubeY - 14}" stroke="${INK_DIM}" stroke-width="1"/>`;
-    svg += labeledKey(bX, tubeY - 20, 7, false, accentColor, 'B');
-    svg += `<line x1="${thX}" y1="${tubeY + tubeH}" x2="${thX}" y2="${tubeY + tubeH + 12}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="2,2"/>`;
-    svg += labeledKey(thX, tubeY + tubeH + 20, 10, thumb, accentColor, 'TH');
+    // Rods that carry the key cups
+    svg += `<line x1="80" y1="${tubeY + 4}" x2="210" y2="${tubeY + 4}" stroke="${HOUSING_EDGE}" stroke-width="1"/>`;
+    svg += `<line x1="80" y1="${tubeY + tubeH - 4}" x2="250" y2="${tubeY + tubeH - 4}" stroke="${HOUSING_EDGE}" stroke-width="1"/>`;
 
-    // ── Left-hand main holes 1-3 + G# key ──
+    // B natural lever (above) and thumb Bb lever (below)
+    svg += `<line x1="60" y1="${tubeY}" x2="60" y2="${tubeY - 14}" stroke="${INK_DIM}" stroke-width="1"/>`;
+    svg += labeledKey(60, tubeY - 20, 7, false, accentColor, 'B');
+    svg += `<line x1="${66}" y1="${tubeY + tubeH}" x2="${66}" y2="${tubeY + tubeH + 12}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="2,2"/>`;
+    svg += labeledKey(66, tubeY + tubeH + 20, 10, thumb, accentColor, 'TH');
+
+    // Six main tone holes: open rings or accent-filled cups
     mainStates.forEach((pressed, i) => {
       const x = mainXs[i], r = i < 3 ? 10 : 8.5;
       svg += `<circle cx="${x}" cy="${midY}" r="${r}" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
+      svg += `<circle cx="${x}" cy="${midY}" r="${r * 0.5}" fill="${pressed ? accentColor : '#fff'}" opacity="${pressed ? 0.45 : 0.25}"/>`;
     });
-    // G# key: left pinky, sits above the tube just right of L3
-    {
-      const gx = 146;
-      svg += `<line x1="${gx}" y1="${tubeY}" x2="${gx}" y2="${tubeY - 14}" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += labeledKey(gx, tubeY - 20, 7, false, accentColor, 'G#');
-    }
-    // Bb trill: small key between L1 and L2 (above)
-    {
-      const tx = 99;
-      svg += `<line x1="${tx}" y1="${tubeY}" x2="${tx}" y2="${tubeY - 9}" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += labeledKey(tx, tubeY - 15, 5, false, accentColor, 'Bb');
-    }
-    // D / D# trill keys between RH fingers (above)
-    {
-      const dX = 173, d2X = 195;
-      svg += `<line x1="${dX}" y1="${tubeY}" x2="${dX}" y2="${tubeY - 9}" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += labeledKey(dX, tubeY - 15, 5, false, accentColor, 'D');
-      svg += `<line x1="${d2X}" y1="${tubeY}" x2="${d2X}" y2="${tubeY - 9}" stroke="${INK_DIM}" stroke-width="1"/>`;
-      svg += labeledKey(d2X, tubeY - 15, 5, false, accentColor, 'D#');
-    }
 
-    // ── Right-hand little-finger keys: Eb, C#, C ──
-    // Eb (D#) key: below/right of R3
-    if (rp2 !== undefined) {
-      const ebX = 220, ebY = tubeY + tubeH + 18;
-      svg += `<line x1="${ebX}" y1="${tubeY + tubeH}" x2="${ebX}" y2="${ebY - 9}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="2,2"/>`;
-      svg += labeledKey(ebX, ebY, 8, rp2, accentColor, 'Eb');
-    }
-    // Low C# key: just right of Eb, below the tube
-    {
-      const csX = 237, csY = tubeY + tubeH + 18;
-      svg += `<line x1="${csX}" y1="${tubeY + tubeH}" x2="${csX}" y2="${csY - 9}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="2,2"/>`;
-      svg += labeledKey(csX, csY, 8, false, accentColor, 'C#');
-    }
-    // Low C foot key: at the far foot end, below the tube (h7 = C foot)
-    {
-      const cX = 252, cY = tubeY + tubeH + 18;
-      svg += `<line x1="${cX}" y1="${tubeY + tubeH}" x2="${cX}" y2="${cY - 9}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="2,2"/>`;
-      svg += labeledKey(cX, cY, 8, h7, accentColor, 'C');
-    }
+    // Side keys above the tube
+    const upper = (x, label, r) => {
+      svg += `<line x1="${x}" y1="${tubeY}" x2="${x}" y2="${tubeY - 13}" stroke="${INK_DIM}" stroke-width="1"/>`;
+      svg += labeledKey(x, tubeY - 19, r, false, accentColor, label);
+    };
+    upper(99, 'Bb', 5);   // Bb trill
+    upper(146, 'G#', 7);  // left pinky G#
+    upper(173, 'D', 5);
+    upper(195, 'D#', 5);
 
-    // Foot joint hint (right end)
-    svg += `<path d="M${tubeRight} ${tubeY + 2} Q${tubeRight + 10} ${midY} ${tubeRight} ${tubeY + tubeH - 2}" stroke="${INK_DIM}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    // Right-hand little-finger keys below the tube
+    const lower = (x, label, state) => {
+      const y = tubeY + tubeH + 18;
+      svg += `<line x1="${x}" y1="${tubeY + tubeH}" x2="${x}" y2="${y - 9}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="2,2"/>`;
+      svg += labeledKey(x, y, 8, state, accentColor, label);
+    };
+    lower(220, 'Eb', rp2);
+    lower(237, 'C#', false);
+    lower(252, 'C', h7);
 
     svg += `</svg>`;
     return svg;
