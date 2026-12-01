@@ -537,57 +537,29 @@ const Graphics = (() => {
     return svg;
   }
 
-  // ── BRASS VALVE FINGERING DIAGRAM (trumpet, euphonium, tuba) ────────────
-  // Simple outline instrument in the same line-art language as the home
-  // icons. Only the three valve buttons are filled: pressed = accent colour.
-  function valveFingeringSVG(fingeringState, accentColor = 'var(--accent-trumpet)', size = 130, instrument = 'trumpet') {
-    const states = (fingeringState || []).slice(0, 3);
-    const cfg = { trumpet: { bell: 28, loops: 0 }, euphonium: { bell: 36, loops: 1 }, tuba: { bell: 42, loops: 2 } }[instrument] || { bell: 28, loops: 0 };
-    const w = 180, h = 160, midY = 80;
-    const stroke = (d, sw = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // ── BRASS VALVE FINGERING DIAGRAM (trumpet, euphonium, tuba style) ──────
+  function valveFingeringSVG(fingeringState, accentColor = 'var(--accent-trumpet)', size = 130) {
+    const [v1, v2, v3] = fingeringState;
+    const positions = [v1, v2, v3];
+    const casingX = [34, 65, 96];
+    const casingTop = 50, casingH = 110, casingW = 26;
 
-    let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
-    // Mouthpiece, leadpipe and tuning slide
-    svg += stroke('M10 74 L18 74 L18 86 L10 86 Z');
-    svg += stroke('M18 80 L66 80', 5);
-    svg += stroke('M30 80 Q30 96 44 96 Q58 96 58 80');
-    // Valve block and buttons
-    [72, 94, 116].forEach((x, i) => {
-      svg += stroke(`M${x} 64 L${x} 100`, 6);
-      const pressed = !!states[i];
-      svg += `<circle cx="${x}" cy="54" r="8" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.4"/>`;
-      svg += `<text x="${x}" y="126" font-size="12" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
-    });
-    svg += stroke('M66 80 L128 80', 5);
-    // Bell
-    const half = cfg.bell;
-    svg += stroke(`M126 ${midY - 12} Q150 ${midY - 12} 166 ${midY - half} L170 ${midY - half} Q174 ${midY} 170 ${midY + half} L166 ${midY + half} Q150 ${midY + 12} 126 ${midY + 12}`);
-    svg += `<ellipse cx="170" cy="${midY}" rx="5" ry="${half - 3}" fill="${OPEN}" stroke="${INK}" stroke-width="2"/>`;
-    svg += `</svg>`;
-    return svg;
-  }
+    let svg = `<svg viewBox="0 0 130 200" width="${size}" height="${size * 200 / 130}" xmlns="http://www.w3.org/2000/svg">`;
 
-  // ── FRENCH HORN FINGERING DIAGRAM ──────────────────────────────────────
-  // Simple coiled outline with three valve buttons on the right.
-  function hornFingeringSVG(fingeringState, accentColor = 'var(--accent-brass)', size = 130) {
-    const states = (fingeringState || []).slice(0, 3);
-    const w = 160, h = 160;
-    const stroke = (d, sw = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">`;
-    svg += `<circle cx="72" cy="80" r="56" fill="none" stroke="${INK}" stroke-width="2.4"/>`;
-    svg += `<circle cx="72" cy="80" r="36" fill="none" stroke="${INK}" stroke-width="2"/>`;
-    // Bell and mouthpipe
-    svg += stroke('M26 62 Q8 70 8 80 Q8 90 26 98');
-    svg += `<ellipse cx="9" cy="80" rx="4" ry="19" fill="${OPEN}" stroke="${INK}" stroke-width="2"/>`;
-    svg += stroke('M124 66 Q144 54 148 38', 3);
-    svg += `<ellipse cx="149" cy="36" rx="5" ry="3" fill="${INK}"/>`;
-    // Valve block and buttons
-    svg += stroke('M120 68 L120 124');
-    [76, 94, 112].forEach((cy, i) => {
-      const pressed = !!states[i];
-      svg += `<circle cx="128" cy="${cy}" r="7" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.4"/>`;
-      svg += `<text x="128" y="${cy + 3}" font-size="8" font-weight="700" fill="${pressed ? '#fff' : INK_DIM}" text-anchor="middle">${i + 1}</text>`;
+    // Connecting leadpipe hint
+    svg += `<line x1="10" y1="${casingTop + 14}" x2="120" y2="${casingTop + 14}" stroke="${INK_DIM}" stroke-width="6" stroke-linecap="round"/>`;
+
+    positions.forEach((pressed, i) => {
+      const x = casingX[i];
+      // Casing
+      svg += `<rect x="${x - casingW/2}" y="${casingTop}" width="${casingW}" height="${casingH}" rx="13" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
+      // Button (moves down + fills when pressed)
+      const buttonY = pressed ? casingTop + 30 : casingTop + 8;
+      svg += `<circle cx="${x}" cy="${buttonY}" r="13" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
+      // Valve number label
+      svg += `<text x="${x}" y="${casingTop + casingH + 22}" font-size="13" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
     });
+
     svg += `</svg>`;
     return svg;
   }
@@ -974,10 +946,6 @@ const Graphics = (() => {
     if (['clarinet', 'oboe', 'bassoon'].includes(fingeringType)) {
       return woodwindFingeringSVG(fingeringState, accentColor, size * 1.15, fingeringType);
     }
-    if (fingeringType === 'horn') return hornFingeringSVG(fingeringState, accentColor, size);
-    if (['trumpet', 'euphonium', 'tuba'].includes(fingeringType)) {
-      return valveFingeringSVG(fingeringState, accentColor, size, fingeringType);
-    }
     return valveFingeringSVG(fingeringState, accentColor, size);
   }
 
@@ -1111,5 +1079,5 @@ const Graphics = (() => {
     }
   }
 
-  return { staffSVG, melodySVG, fingeringSVG, fluteFingeringSVG, valveFingeringSVG, hornFingeringSVG, tromboneFingeringSVG, woodwindFingeringSVG, instrumentIconSVG, yForPos, ledgerPositions };
+  return { staffSVG, melodySVG, fingeringSVG, fluteFingeringSVG, valveFingeringSVG, tromboneFingeringSVG, woodwindFingeringSVG, instrumentIconSVG, yForPos, ledgerPositions };
 })();
