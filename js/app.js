@@ -2794,7 +2794,7 @@ function renderSongPresentPhase(inst, lesson) {
   const hasAudio = !!lesson.audioUrl;
 
   const fingeringSvg = Graphics.fingeringSVG(inst.fingeringType, note.fingeringState, instAccent(inst), 97, (note && note.degree != null ? note.degree - 1 : -1));
-  const staffSvg = Graphics.staffSVG({ pos: note.staffStep, accidental: note.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 96 });
+  const staffSvg = Graphics.staffSVG({ pos: note.staffStep, accidental: note.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 96, showClef: false });
 
   const melodyNotes = [];
   let highlightIndex = -1;
@@ -2980,7 +2980,7 @@ function startSongAudioPlayback(inst, lesson) {
       const t = setTimeout(() => {
         const note = findLessonById(APP.instrumentId, id);
         if (fingEl) fingEl.innerHTML = Graphics.fingeringSVG(inst.fingeringType, note.fingeringState, instAccent(inst), 97, (note && note.degree != null ? note.degree - 1 : -1));
-        if (staffEl) staffEl.innerHTML = Graphics.staffSVG({ pos: note.staffStep, accidental: note.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 96 });
+        if (staffEl) staffEl.innerHTML = Graphics.staffSVG({ pos: note.staffStep, accidental: note.accidental, clef: inst.clef, accentColor: instAccent(inst), width: 96, showClef: false });
         if (nameEl) nameEl.textContent = note.noteName;
         if (progEl) progEl.textContent = tFill('Note {current} of {total}', { current: i + 1, total: noteIds.length });
       }, startBeat * msPerBeat);
