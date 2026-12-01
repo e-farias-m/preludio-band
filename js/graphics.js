@@ -538,79 +538,55 @@ const Graphics = (() => {
   }
 
   // ── BRASS VALVE FINGERING DIAGRAM (trumpet, euphonium, tuba) ────────────
-  // Portrait layout so the instrument stays legible in the small lesson-list
-  // and quiz thumbnails. A flared bell, tuning slide and valve crooks sit
-  // around the three valve casings; pressed buttons take the accent colour.
+  // Simple outline instrument in the same line-art language as the home
+  // icons. Only the three valve buttons are filled: pressed = accent colour.
   function valveFingeringSVG(fingeringState, accentColor = 'var(--accent-trumpet)', size = 130, instrument = 'trumpet') {
     const states = (fingeringState || []).slice(0, 3);
-    const cfg = {
-      trumpet: { bell: 46, loops: 0 },
-      euphonium: { bell: 58, loops: 1 },
-      tuba: { bell: 68, loops: 2 }
-    }[instrument] || { bell: 46, loops: 0 };
+    const cfg = { trumpet: { bell: 28, loops: 0 }, euphonium: { bell: 36, loops: 1 }, tuba: { bell: 42, loops: 2 } }[instrument] || { bell: 28, loops: 0 };
+    const w = 180, h = 160, midY = 80;
+    const stroke = (d, sw = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-    const w = 130, h = 200;
-    const casings = [34, 65, 96];
     let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
-
-    // Bell at the top
-    const bw = cfg.bell;
-    svg += `<path d="M${65 - bw / 2} 46 L${65 + bw / 2} 46 L${65 + 15} 12 L${65 - 15} 12 Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="65" cy="12" rx="15" ry="5" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<path d="M${65 - bw / 2 + 4} 42 L${65 - 11} 16" stroke="#fff" stroke-width="2" opacity="0.35"/>`;
-    // Bell throat
-    svg += `<rect x="59" y="40" width="12" height="18" rx="4" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1"/>`;
-
-    // Extra tubing loops for the larger instruments
-    for (let i = 0; i < cfg.loops; i++) {
-      const x = 16 + i * 12;
-      svg += `<path d="M${x + 12} 92 Q${x - 2} 118 ${x + 12} 146" fill="none" stroke="${HOUSING}" stroke-width="7" stroke-linecap="round"/>`;
-    }
-
-    // Valve casings and buttons
-    casings.forEach((cx, i) => {
+    // Mouthpiece, leadpipe and tuning slide
+    svg += stroke('M10 74 L18 74 L18 86 L10 86 Z');
+    svg += stroke('M18 80 L66 80', 5);
+    svg += stroke('M30 80 Q30 96 44 96 Q58 96 58 80');
+    // Valve block and buttons
+    [72, 94, 116].forEach((x, i) => {
+      svg += stroke(`M${x} 64 L${x} 100`, 6);
       const pressed = !!states[i];
-      svg += `<rect x="${cx - 11}" y="64" width="22" height="90" rx="11" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-      svg += `<line x1="${cx}" y1="64" x2="${cx}" y2="56" stroke="${HOUSING_EDGE}" stroke-width="4" stroke-linecap="round"/>`;
-      svg += `<circle cx="${cx}" cy="50" r="10" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
-      svg += `<circle cx="${cx - 3}" cy="47" r="3" fill="#fff" opacity="0.45"/>`;
-      // Slide crook under each valve
-      svg += `<path d="M${cx - 11} 142 Q${cx} 158 ${cx + 11} 142" fill="none" stroke="${HOUSING_EDGE}" stroke-width="4" stroke-linecap="round"/>`;
-      svg += `<text x="${cx}" y="180" font-size="13" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
+      svg += `<circle cx="${x}" cy="54" r="8" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.4"/>`;
+      svg += `<text x="${x}" y="126" font-size="12" font-weight="700" fill="${INK_DIM}" text-anchor="middle">${i + 1}</text>`;
     });
-
-    // Leadpipe and mouthpiece at the bottom
-    svg += `<line x1="18" y1="166" x2="112" y2="166" stroke="${HOUSING}" stroke-width="7" stroke-linecap="round"/>`;
-    svg += `<path d="M58 186 L72 186 L70 196 L60 196 Z" fill="${HOUSING_EDGE}" stroke="${INK_DIM}" stroke-width="1"/>`;
-    svg += `<line x1="65" y1="166" x2="65" y2="186" stroke="${HOUSING}" stroke-width="6" stroke-linecap="round"/>`;
-
+    svg += stroke('M66 80 L128 80', 5);
+    // Bell
+    const half = cfg.bell;
+    svg += stroke(`M126 ${midY - 12} Q150 ${midY - 12} 166 ${midY - half} L170 ${midY - half} Q174 ${midY} 170 ${midY + half} L166 ${midY + half} Q150 ${midY + 12} 126 ${midY + 12}`);
+    svg += `<ellipse cx="170" cy="${midY}" rx="5" ry="${half - 3}" fill="${OPEN}" stroke="${INK}" stroke-width="2"/>`;
     svg += `</svg>`;
     return svg;
   }
 
   // ── FRENCH HORN FINGERING DIAGRAM ──────────────────────────────────────
-  // Portrait vector horn: coiled tubing on the left, valve block and three
-  // round buttons on the right. Pressed valves fill with the accent colour.
+  // Simple coiled outline with three valve buttons on the right.
   function hornFingeringSVG(fingeringState, accentColor = 'var(--accent-brass)', size = 130) {
     const states = (fingeringState || []).slice(0, 3);
-    const w = 130, h = 200;
-    let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${(size * h / w).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
-
-    svg += `<circle cx="60" cy="96" r="58" fill="none" stroke="${HOUSING}" stroke-width="11"/>`;
-    svg += `<circle cx="60" cy="96" r="58" fill="none" stroke="${HOUSING_EDGE}" stroke-width="1" opacity="0.6"/>`;
-    svg += `<circle cx="60" cy="96" r="38" fill="none" stroke="${HOUSING}" stroke-width="9"/>`;
-    // Bell at lower left
-    svg += `<path d="M24 78 Q6 84 4 104 Q8 124 26 130 Z" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    svg += `<ellipse cx="7" cy="104" rx="5" ry="19" fill="${OPEN}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    // Mouthpipe curving out to the right
-    svg += `<path d="M100 82 Q118 66 122 48" fill="none" stroke="${HOUSING}" stroke-width="8" stroke-linecap="round"/>`;
-    svg += `<ellipse cx="123" cy="46" rx="6" ry="4" fill="${HOUSING_EDGE}"/>`;
+    const w = 160, h = 160;
+    const stroke = (d, sw = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<circle cx="72" cy="80" r="56" fill="none" stroke="${INK}" stroke-width="2.4"/>`;
+    svg += `<circle cx="72" cy="80" r="36" fill="none" stroke="${INK}" stroke-width="2"/>`;
+    // Bell and mouthpipe
+    svg += stroke('M26 62 Q8 70 8 80 Q8 90 26 98');
+    svg += `<ellipse cx="9" cy="80" rx="4" ry="19" fill="${OPEN}" stroke="${INK}" stroke-width="2"/>`;
+    svg += stroke('M124 66 Q144 54 148 38', 3);
+    svg += `<ellipse cx="149" cy="36" rx="5" ry="3" fill="${INK}"/>`;
     // Valve block and buttons
-    svg += `<rect x="93" y="92" width="30" height="66" rx="7" fill="${HOUSING}" stroke="${HOUSING_EDGE}" stroke-width="1.5"/>`;
-    [101, 119, 137].forEach((cy, i) => {
+    svg += stroke('M120 68 L120 124');
+    [76, 94, 112].forEach((cy, i) => {
       const pressed = !!states[i];
-      svg += `<circle cx="108" cy="${cy}" r="7" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.5"/>`;
-      svg += `<text x="108" y="${cy + 3}" font-size="8" font-weight="700" fill="${pressed ? '#fff' : INK_DIM}" text-anchor="middle">${i + 1}</text>`;
+      svg += `<circle cx="128" cy="${cy}" r="7" fill="${pressed ? accentColor : OPEN}" stroke="${accentColor}" stroke-width="2.4"/>`;
+      svg += `<text x="128" y="${cy + 3}" font-size="8" font-weight="700" fill="${pressed ? '#fff' : INK_DIM}" text-anchor="middle">${i + 1}</text>`;
     });
     svg += `</svg>`;
     return svg;
