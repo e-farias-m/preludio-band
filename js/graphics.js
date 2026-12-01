@@ -565,88 +565,46 @@ const Graphics = (() => {
   }
 
   // ── ALTO SAXOPHONE FINGERING DIAGRAM ────────────────────────────────────
-  // A detailed vector saxophone in the same warm style as the instrument icon.
-  // Key positions and the fingering-state mapping match the generic woodwind
-  // diagram, so curriculum data and the tappable key explanations still work.
-  function saxophoneFingeringSVG(fingeringState, accentColor = 'var(--accent-warm)', size = 150) {
-    const [thumb, h1, h2, h3, h4, h5, h6, h7, extra, extra2, sideKey, lhp2, rthumb, rp2, halfHole] = fingeringState || [];
-    const cx = 65;
-    const keyYs = [62, 84, 106, 132, 154, 176, 198];
-    const main = [h1, h2, h3, h4, h5, h6, h7];
-    const tubeL = cx - 15, tubeR = cx + 15;
+  // Uses a cropped panel from the bundled public-domain fingering chart
+  // (see THIRD_PARTY_NOTICES.md). The original red dots are covered and
+  // redrawn in the app's accent colour, so only pressed keys are marked.
+  // The seven panels map to the first saxophone notes: B, A, G, C, D, E, F.
+  var SAX_PANEL_DOTS = {
+    A: [[192, 344]],
+    B: [[177, 356]],
+    C: [[137, 376]],
+    D: [[155, 367], [154, 407], [113, 570], [113, 592], [106, 616]],
+    E: [[203, 377], [202, 417], [161, 580], [161, 602]],
+    F: [[197, 391], [196, 431], [155, 594]],
+    G: [[272, 370], [272, 411]]
+  };
 
-    let svg = `<svg viewBox="0 0 130 230" width="${size}" height="${(size * 230 / 130).toFixed(1)}" xmlns="http://www.w3.org/2000/svg">`;
-    svg += `<defs>
-      <linearGradient id="saxBody" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#FFE38A"/><stop offset="0.45" stop-color="#E0A52C"/>
-        <stop offset="1" stop-color="#A86A11"/>
-      </linearGradient>
-      <linearGradient id="saxBell" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#FFF0B0"/><stop offset="0.6" stop-color="#E0A52C"/>
-        <stop offset="1" stop-color="#8C560C"/>
-      </linearGradient>
-      <radialGradient id="saxPearl" cx="35%" cy="30%">
-        <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9C9C9"/>
-      </radialGradient>
-      <filter id="saxShadow" x="-30%" y="-20%" width="160%" height="160%">
-        <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.25"/>
-      </filter>
-    </defs>`;
+  function saxPanelFor(state) {
+    var pressed = 0;
+    for (var i = 0; i <= 7; i++) if (state[i]) pressed++;
+    if (pressed <= 1) return 'A';
+    if (pressed === 2) return 'B';
+    if (pressed === 3) return 'C';
+    if (pressed === 5) return 'G';
+    if (pressed === 6) return 'F';
+    if (pressed === 7) return 'E';
+    return 'D';
+  }
 
-    // Curved neck and mouthpiece.
-    svg += `<path d="M 50 40 Q 44 14 24 14 L 18 14" fill="none" stroke="#B87B16" stroke-width="11" stroke-linecap="round"/>`;
-    svg += `<path d="M 50 40 Q 44 14 24 14" fill="none" stroke="url(#saxBody)" stroke-width="7" stroke-linecap="round"/>`;
-    svg += `<path d="M 22 9 L 38 9 Q 42 9 42 14 Q 42 19 38 19 L 22 19 Q 18 19 18 14 Q 18 9 22 9 Z" fill="#23232B" stroke="#111" stroke-width="1"/>`;
-    svg += `<rect x="34" y="8" width="4" height="12" rx="1.5" fill="#D9D9D9" stroke="#777" stroke-width="0.8"/>`;
-
-    // Body with a soft highlight down the left edge.
-    svg += `<g filter="url(#saxShadow)">`;
-    svg += `<rect x="${tubeL}" y="30" width="30" height="148" rx="14" fill="url(#saxBody)" stroke="#7A4A0E" stroke-width="1.6"/>`;
-    svg += `<path d="M ${tubeL + 6} 44 L ${tubeL + 6} 166" stroke="#FFF6C8" stroke-width="3" stroke-linecap="round" opacity="0.65"/>`;
-    svg += `<path d="M ${tubeR - 5} 46 L ${tubeR - 5} 164" stroke="#8C560C" stroke-width="2" stroke-linecap="round" opacity="0.5"/>`;
-    svg += `</g>`;
-
-    // Bow sweeping into the upturned bell.
-    svg += `<path d="M ${tubeL} 172 Q ${tubeL - 2} 206 ${cx + 6} 212 Q ${cx + 30} 216 ${cx + 34} 190" fill="none" stroke="#7A4A0E" stroke-width="26" stroke-linecap="round"/>`;
-    svg += `<path d="M ${tubeL} 172 Q ${tubeL - 2} 206 ${cx + 6} 212 Q ${cx + 30} 216 ${cx + 34} 190" fill="none" stroke="url(#saxBody)" stroke-width="22" stroke-linecap="round"/>`;
-    svg += `<path d="M ${cx + 22} 194 Q ${cx + 32} 162 ${cx + 50} 168 L ${cx + 54} 202 Q ${cx + 40} 218 ${cx + 22} 210 Z" fill="url(#saxBell)" stroke="#7A4A0E" stroke-width="1.6"/>`;
-    svg += `<ellipse cx="${cx + 42}" cy="186" rx="11" ry="17" fill="#3A2607" stroke="#7A4A0E" stroke-width="1.4" transform="rotate(18 ${cx + 42} 186)"/>`;
-    svg += `<ellipse cx="${cx + 42}" cy="186" rx="7" ry="12" fill="#1A1205" transform="rotate(18 ${cx + 42} 186)"/>`;
-
-    // Joint bands.
-    svg += `<path d="M ${tubeL} 74 L ${tubeR} 74" stroke="#FFF1B4" stroke-width="3" opacity="0.8"/>`;
-    svg += `<path d="M ${tubeL} 188 L ${tubeR} 188" stroke="#8C560C" stroke-width="2" opacity="0.7"/>`;
-
-    // Auxiliary keys (labelled and tappable for explanations).
-    const show = i => [8, 9, 10, 11, 12, 13].includes(i) || fingeringState[i] !== undefined;
-    if (show(8)) svg += labeledKey(tubeR + 22, 46, 13, !!extra, accentColor, '8va');
-    svg += labeledKey(tubeL - 22, 46, 13, thumb, accentColor, 'TH');
-    if (show(9)) svg += labeledKey(tubeR + 22, keyYs[6], 12, !!extra2, accentColor, 'L');
-    if (show(10)) svg += labeledKey(tubeL - 22, keyYs[2], 11, !!sideKey, accentColor, 'A');
-    if (show(11)) svg += labeledKey(tubeL - 22, keyYs[5], 11, !!lhp2, accentColor, 'L2');
-    if (show(12)) svg += labeledKey(tubeR + 22, keyYs[2], 11, !!rthumb, accentColor, 'RT');
-    if (rp2 !== undefined) svg += labeledKey(tubeR + 22, keyYs[4], 11, rp2, accentColor, 'Eb');
-
-    // Hand divider.
-    const divY = (keyYs[2] + keyYs[3]) / 2;
-    svg += `<line x1="${tubeL - 26}" y1="${divY}" x2="${tubeR + 26}" y2="${divY}" stroke="${INK_DIM}" stroke-width="1" stroke-dasharray="4,3"/>`;
-    svg += `<text x="${tubeL - 29}" y="${divY + 3}" font-size="7" font-weight="700" fill="${INK_DIM}" text-anchor="middle">L</text>`;
-    svg += `<text x="${tubeR + 29}" y="${divY + 3}" font-size="7" font-weight="700" fill="${INK_DIM}" text-anchor="middle">R</text>`;
-
-    // Finger keys — pearl cups with a dark pad when open, accent when pressed.
-    main.forEach((pressed, i) => {
-      const y = keyYs[i];
-      const r = i < 3 ? 9 : 7.5;
-      svg += `<circle cx="${cx}" cy="${y}" r="${r + 1.5}" fill="#8C560C" opacity="0.55"/>`;
-      svg += `<circle cx="${cx}" cy="${y}" r="${r}" fill="url(#saxPearl)" stroke="#7A4A0E" stroke-width="1.2"/>`;
-      svg += `<circle cx="${cx}" cy="${y}" r="${r * 0.62}" fill="${pressed ? accentColor : OPEN}" stroke="#6B4A0E" stroke-width="0.8"/>`;
-      svg += `<ellipse cx="${cx - r * 0.28}" cy="${y - r * 0.32}" rx="${r * 0.32}" ry="${r * 0.18}" fill="#fff" opacity="0.5"/>`;
-      if (i === 0 && halfHole) {
-        svg += `<path d="M ${cx} ${y - r} A ${r} ${r} 0 0 0 ${cx} ${y + r} Z" fill="${accentColor}" stroke="${accentColor}" stroke-width="2.5" class="fingering-key" data-action="fingering-key" data-key="HALF"/>`;
-      }
+  function saxophoneFingeringSVG(fingeringState, accentColor = 'var(--accent-warm)', size = 130) {
+    var state = fingeringState || [];
+    var panel = saxPanelFor(state);
+    var w = 360, h = 750;
+    var width = size * 1.15;
+    var height = width * h / w;
+    var svg = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + width.toFixed(1) + '" height="' + height.toFixed(1) + '" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<image href="images/reference/sax-' + panel + '.jpg" x="0" y="0" width="' + w + '" height="' + h + '"/>';
+    (SAX_PANEL_DOTS[panel] || []).forEach(function (dot) {
+      var x = dot[0], y = dot[1];
+      svg += '<circle cx="' + x + '" cy="' + y + '" r="13" fill="#fffdf9" opacity="0.96"/>';
+      svg += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + accentColor + '" stroke="#fff" stroke-width="2"/>';
     });
-
-    svg += `</svg>`;
+    svg += '</svg>';
     return svg;
   }
 

@@ -1,4 +1,4 @@
-const CACHE = 'preludio-band-v105';
+const CACHE = 'preludio-band-v106';
 const FILES = [
   './',
   './index.html',
@@ -19,6 +19,13 @@ const FILES = [
   './js/curriculum.js',
   './js/graphics.js',
   './js/i18n.js',
+  './images/reference/sax-A.jpg',
+  './images/reference/sax-B.jpg',
+  './images/reference/sax-C.jpg',
+  './images/reference/sax-D.jpg',
+  './images/reference/sax-E.jpg',
+  './images/reference/sax-F.jpg',
+  './images/reference/sax-G.jpg',
 ];
 
 self.addEventListener('install', e => {
