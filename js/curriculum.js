@@ -194,7 +194,7 @@ const CURRICULUM = {
         bpm: 100,
         noteName: 'Trumpet Tune',
         prerequisiteIds: ['tr-1', 'tr-2', 'tr-3', 'tr-4', 'tr-5', 'tr-6', 'tr-7', 'tr-8'],
-        description: 'A bright fanfare using all eight notes of your first octave — C to C.',
+        description: 'A short fanfare that uses all eight notes from C to C.',
         prompt: 'This fanfare leaps between all your notes. Keep the air strong and the valves crisp!',
         noteIds: ['tr-1', 'tr-5', 'tr-8', 'tr-5', 'tr-1', 'tr-7', 'tr-5', 'tr-4', 'tr-3', 'tr-6', 'tr-4', 'tr-5', 'tr-1', 'tr-5', 'tr-8', 'tr-1'],
         durations: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -276,7 +276,7 @@ const CURRICULUM = {
         audioUrl: null,
         bpm: 100,
         noteName: 'Hot Cross Buns',
-        description: 'A classic English nursery rhyme using E, D, and C — your first three flute notes.',
+        description: 'Hot Cross Buns uses your first three notes: E, D and C.',
         prompt: 'Step through each note slowly. Notice how your right hand alternates between keys!',
       },
       {
@@ -1149,7 +1149,7 @@ const CURRICULUM = {
         freq: 116.54,
         fingeringState: 1,
         description: 'Bb — 1st position. Slide all the way in!',
-        prompt: '1st position (slide all the way in). Buzz a firm centred pitch.'
+        prompt: '1st position: slide all the way in. Keep the buzz steady.'
       },
       {
         id: 'tb-song-1',
