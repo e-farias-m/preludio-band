@@ -100,24 +100,20 @@ check(diagrams > 0, 'no fingering diagrams rendered');
     'valve diagram should number the valves 1-3');
 }
 
-// ── Trombone slide shows the supplied note, not a position-derived guess ──
+// ── Trombone slide shows seven readable positions and no note label ─────
 {
   const tb = CURRICULUM.trombone;
-  const f = tb.lessons.find(l => l.id === 'tb-5');   // F, 1st position
-  const bb = tb.lessons.find(l => l.id === 'tb-1');  // B♭, also 1st position
-  const a = Graphics.fingeringSVG('trombone', f.fingeringState, tb.accentColor, 100, -1, f.noteName);
-  const b = Graphics.fingeringSVG('trombone', bb.fingeringState, tb.accentColor, 100, -1, bb.noteName);
-  check(a.includes('>F<') && b.includes('B♭'),
-    'trombone slide labels the note supplied by the lesson');
-  check(!a.includes('B♭'),
-    'trombone slide does not derive a note from the slide position alone');
+  const a = Graphics.fingeringSVG('trombone', 1, tb.accentColor, 100);
+  const b = Graphics.fingeringSVG('trombone', 4, tb.accentColor, 100);
+  check(!a.includes('B♭') && !a.includes('>F<'),
+    'trombone slide omits the note name (shown elsewhere on the page)');
   check(!a.includes('half out') && !a.includes('fully out'),
     'trombone slide has no distance cues');
   for (let i = 1; i <= 7; i++) {
     check(a.includes(`>${i}</text>`), `trombone ruler shows position ${i}`);
   }
-  const plain = Graphics.fingeringSVG('trombone', f.fingeringState, tb.accentColor, 100);
-  check(!plain.includes('>F<'), 'quiz diagrams omit the note label');
+  check(a.includes('font-size="18"'), 'trombone position numbers are large');
+  check(b.includes('font-size="18"'), 'all trombone position numbers are large');
 }
 
 // ── Home-screen icons render for every instrument ──────────────────────────

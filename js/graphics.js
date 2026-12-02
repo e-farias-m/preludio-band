@@ -803,10 +803,9 @@ const Graphics = (() => {
 
   // ── TROMBONE SLIDE POSITION DIAGRAM ──────────────────────────────────────
   // Yamaha-style side view: a fixed gold outline of the instrument with the
-  // extended part of the slide marked in the accent colour. The note must be
-  // passed in because a slide position can stand for several notes (1st = F
-  // and B♭, 4th = D and G).
-  function tromboneFingeringSVG(position, accentColor = 'var(--accent-trombone)', size = 130, noteName = '') {
+  // extended part of the slide marked in the accent colour. The note is
+  // shown elsewhere on the page, so only the slide position is drawn here.
+  function tromboneFingeringSVG(position, accentColor = 'var(--accent-trombone)', size = 130) {
     const pos = Math.max(1, Math.min(7, position || 1));
     const w = 280, h = 150;
     const topY = 52, botY = 76, midY = 64;
@@ -835,11 +834,8 @@ const Graphics = (() => {
     for (let i = 1; i <= 7; i++) {
       const x = base + (i - 1) * spacing;
       const active = i === pos;
-      svg += `<line x1="${x}" y1="100" x2="${x}" y2="108" stroke="${active ? accentColor : INK_DIM}" stroke-width="1.5"/>`;
-      svg += `<text x="${x}" y="122" font-size="12" font-weight="${active ? 800 : 500}" fill="${active ? accentColor : INK_DIM}" text-anchor="middle">${i}</text>`;
-    }
-    if (noteName) {
-      svg += `<text x="${w / 2}" y="144" font-size="18" font-weight="700" fill="${accentColor}" text-anchor="middle">${noteName}</text>`;
+      svg += `<line x1="${x}" y1="98" x2="${x}" y2="108" stroke="${active ? accentColor : INK}" stroke-width="2"/>`;
+      svg += `<text x="${x}" y="126" font-size="18" font-weight="800" fill="${active ? accentColor : INK}" text-anchor="middle">${i}</text>`;
     }
     svg += `</svg>`;
     return svg;
@@ -928,8 +924,8 @@ const Graphics = (() => {
     return svg;
   }
 
-  function fingeringSVG(fingeringType, fingeringState, accentColor, size = 130, highlightIdx = -1, noteName = '') {
-    if (fingeringType === 'trombone') return tromboneFingeringSVG(fingeringState, accentColor, size, noteName);
+  function fingeringSVG(fingeringType, fingeringState, accentColor, size = 130, highlightIdx = -1) {
+    if (fingeringType === 'trombone') return tromboneFingeringSVG(fingeringState, accentColor, size);
     if (fingeringType === 'flute') return fluteFingeringSVG(fingeringState, accentColor, size * 1.15);
     if (fingeringType === 'glockenspiel') return glockenspielFingeringSVG(fingeringState, accentColor, size, highlightIdx);
     if (fingeringType === 'snare') return snareFingeringSVG(fingeringState, accentColor, size);
