@@ -1507,6 +1507,7 @@ button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2
   pointer-events: none;
   z-index: 40;
 }
+.support-note { margin-top: 2px; }
 .app-version a {
   color: inherit;
   pointer-events: auto;
@@ -2431,6 +2432,27 @@ button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2
   margin-top: 28px;
 }
 .report-actions .btn { flex: 1; }
+
+/* Teacher snapshot: a small, shareable weekly summary. */
+.teacher-snapshot {
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+}
+.teacher-snapshot-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.teacher-snapshot-note {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 6px 0 14px;
+  line-height: 1.4;
+}
 
 /* ── WEEKLY DIGEST ─────────────────────────────────────────────────────── */
 .digest-screen { background: var(--bg-deep); }
