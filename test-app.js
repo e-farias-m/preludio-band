@@ -80,6 +80,7 @@ return { handleAction, renderCompletePhase, CURRICULUM, APP, IMPORTED_SONGS_KEY,
   renderMetronomePanel, renderTunerPanel, renderToolWidget,
   getInstrumentReport, buildPracticeReport, formatReportText, renderReportScreen,
   getWeekStart, getWeekKey, getWeekDays, buildWeeklyDigest, formatDigestText,
+  getStrongNotes, buildTeacherSnapshot, formatTeacherSnapshotText,
   renderDigestCard, renderDigestScreen, DEFAULT_WEEKLY_GOAL, WEEKLY_GOAL_OPTIONS,
   getWeeklyGoalMinutes, setWeeklyGoalMinutes, shouldRemindDigest, markDigestReminded,
   maybeRemindDigest, getTheme, setTheme, applyTheme, toggleTheme, instAccent, Graphics,
@@ -840,6 +841,22 @@ const fluteNotes = flute.lessons.filter(l => !l.type);
   check(html.includes('data-action="close-report"') && html.includes('Flute'), 'report screen lists instruments and can go back');
   check(api.renderSelectScreen().includes('data-action="open-report"'), 'select screen offers the report');
 
+  // 40b. The teacher snapshot reduces the same data to strong and weak notes.
+  check(api.getStrongNotes('flute').join(',') === 'C', 'strong notes are accurate notes with enough attempts');
+  const snap = api.buildTeacherSnapshot('Test');
+  check(snap.minutes === 10 && snap.activeDays === 1, 'teacher snapshot reuses the weekly practice totals');
+  check(snap.instruments[0].strong[0] === 'C', 'teacher snapshot includes strong notes');
+  check(snap.instruments[0].needsHelp[0].name === 'D' && snap.instruments[0].needsHelp[0].accuracy === 20,
+    'teacher snapshot includes the notes that need help');
+  check(!snap.instruments[0].needsHelp.some(n => n.name === 'C'),
+    'a strong note is not listed as needing help');
+  const snapText = api.formatTeacherSnapshotText(snap);
+  check(snapText.includes('Preludio Band · weekly snapshot'), 'teacher snapshot text has a title');
+  check(snapText.includes('Test · week of '), 'teacher snapshot text names the student and week');
+  check(snapText.includes('Practised 1 day · 10 min'), 'teacher snapshot text summarizes practice');
+  check(snapText.includes('Strong: C'), 'teacher snapshot text lists strong notes');
+  check(snapText.includes('Needs help: D (20%)'), 'teacher snapshot text lists the focus note');
+
   api.APP.progress = savedProgress;
   api.APP.motivation = savedMotivation;
 }
@@ -892,6 +909,7 @@ const fluteNotes = flute.lessons.filter(l => !l.type);
   const screen = api.renderDigestScreen(now);
   check(screen.includes('Weekly digest') && screen.includes('data-action="close-digest"'), 'digest screen renders with a back button');
   check(screen.includes('data-action="copy-digest"') && screen.includes('data-action="print-digest"'), 'digest screen has share actions');
+  check(screen.includes('data-action="copy-teacher-snapshot"'), 'digest screen offers a teacher snapshot');
   check(screen.includes('Active days'), 'digest screen shows activity stats');
   api.APP.motivation.digestSeen = '2024-03-04';
   check(!api.renderDigestCard('Test', now).includes('digest-new'), 'a seen digest drops the New pill');

@@ -902,6 +902,97 @@ function formatDigestText(digest) {
   return lines.join('\n');
 }
 
+// ── TEACHER SNAPSHOT ──────────────────────────────────────────────────────
+// A deliberately small summary a student can hand to a teacher. It answers one
+// question — which notes need help this week — using only data already on the
+// device. Nothing is uploaded and no account is involved.
+function getStrongNotes(instrumentId, count = 5) {
+  return getLearnedNotes(instrumentId)
+    .map(l => ({ lesson: l, ...getNoteAccuracy(instrumentId, l.id) }))
+    .filter(n => n.attempts >= 3 && n.accuracy !== null && n.accuracy >= 0.8)
+    .sort((a, b) => b.accuracy - a.accuracy || b.attempts - a.attempts)
+    .slice(0, count)
+    .map(n => t(n.lesson.noteName));
+}
+
+// Notes that genuinely need work: at least two attempts and under 70%
+// accuracy. Without a threshold, a student with three learned notes would see
+// their strongest notes listed as "needs help" simply because the list is full.
+function getNeedsHelpNotes(instrumentId, count = 3) {
+  const now = Date.now();
+  return getLearnedNotes(instrumentId)
+    .map(l => ({
+      lesson: l,
+      weakness: noteWeakness(instrumentId, l.id, now),
+      ...getNoteAccuracy(instrumentId, l.id),
+    }))
+    .filter(n => n.attempts >= 2 && n.accuracy !== null && n.accuracy < 0.7)
+    .sort((a, b) => b.weakness - a.weakness)
+    .slice(0, count)
+    .map(n => ({ name: t(n.lesson.noteName), accuracy: Math.round(n.accuracy * 100) }));
+}
+
+function buildTeacherSnapshot(name, now = new Date()) {
+  const digest = buildWeeklyDigest(name, now);
+  const report = buildPracticeReport(name, now);
+  return {
+    student: report.student,
+    weekStart: digest.weekStart,
+    weekEnd: digest.weekEnd,
+    activeDays: digest.activeDays,
+    minutes: digest.totalMinutes,
+    goalMinutes: digest.goalMinutes,
+    goalMet: digest.goalMet,
+    instruments: report.instruments
+      .filter(r => r.notesLearned > 0 || r.songsCompleted > 0)
+      .map(r => ({
+        name: r.name,
+        notesLearned: r.notesLearned,
+        notesTotal: r.notesTotal,
+        songsCompleted: r.songsCompleted,
+        songsTotal: r.songsTotal,
+        strong: getStrongNotes(r.id),
+        needsHelp: getNeedsHelpNotes(r.id),
+      })),
+  };
+}
+
+// Compact plain text: short enough to paste into a message, prioritising the
+// notes a teacher can act on over XP and badges.
+function formatTeacherSnapshotText(snap) {
+  const lines = [];
+  lines.push(tFill('{app} · weekly snapshot', { app: 'Preludio Band' }));
+  lines.push(tFill('{student} · week of {start}', { student: snap.student, start: snap.weekStart }));
+  const goal = snap.goalMet
+    ? t('goal met')
+    : tFill('goal {total}/{goal} min', { total: snap.minutes, goal: snap.goalMinutes });
+  lines.push(tFill('Practised {days} day{plural} · {minutes} min · {goal}', {
+    days: snap.activeDays,
+    plural: snap.activeDays === 1 ? '' : 's',
+    minutes: snap.minutes,
+    goal,
+  }));
+  if (!snap.instruments.length) {
+    lines.push(t('No practice recorded yet.'));
+    return lines.join('\n');
+  }
+  snap.instruments.forEach(inst => {
+    lines.push(tFill('{name}: {notes}/{total} notes · {songs}/{songTotal} songs', {
+      name: inst.name, notes: inst.notesLearned, total: inst.notesTotal,
+      songs: inst.songsCompleted, songTotal: inst.songsTotal,
+    }));
+    if (inst.strong.length) {
+      lines.push(tFill('  Strong: {notes}', { notes: inst.strong.join(', ') }));
+    }
+    if (inst.needsHelp.length) {
+      lines.push(tFill('  Needs help: {notes}', {
+        notes: inst.needsHelp.map(w => w.name + ' (' + w.accuracy + '%)').join(', '),
+      }));
+    }
+  });
+  return lines.join('\n');
+}
+
 // ── MOTIVATION: STREAKS, MINUTES, BADGES ────────────────────────────────────
 const MOTIVATION_KEY = 'preludioBandMotivation';
 const MAX_SESSION_SECONDS = 30 * 60; // ignore implausible idle stretches
@@ -2574,8 +2665,13 @@ function renderDigestScreen(now = new Date()) {
         <div class="digest-goal-options">${goalChips}</div>
         <div class="report-section-label">${t('New badges this week')}</div>
         <div class="report-badges">${badges}</div>
+        <div class="teacher-snapshot">
+          <div class="teacher-snapshot-title">${t('For your teacher')}</div>
+          <p class="teacher-snapshot-note">${t("This week's notes that need help. No account, nothing uploaded.")}</p>
+          <button class="btn btn-primary btn-wide" data-action="copy-teacher-snapshot">${t('Copy for my teacher')}</button>
+        </div>
         <div class="report-actions">
-          <button class="btn btn-primary" data-action="copy-digest">${t('Copy recap')}</button>
+          <button class="btn btn-secondary" data-action="copy-digest">${t('Copy recap')}</button>
           <button class="btn btn-secondary" data-action="print-digest">${t('Print')}</button>
         </div>
       </div>
@@ -3969,6 +4065,12 @@ function handleAction(action, el) {
     case 'copy-digest': {
       const text = tx(formatDigestText(buildWeeklyDigest(getStudentName())));
       copyText(text).then(ok => showToast(ok ? tx('Weekly recap copied.') : tx('Copy failed — try Print instead.')));
+      break;
+    }
+
+    case 'copy-teacher-snapshot': {
+      const text = tx(formatTeacherSnapshotText(buildTeacherSnapshot(getStudentName())));
+      copyText(text).then(ok => showToast(ok ? tx('Teacher snapshot copied — paste it into a message.') : tx('Copy failed — try Print instead.')));
       break;
     }
 
