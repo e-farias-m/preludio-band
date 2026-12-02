@@ -993,6 +993,409 @@ function formatTeacherSnapshotText(snap) {
   return lines.join('\n');
 }
 
+// ── PORTABLE PROGRESS: VERSIONED EXPORT / IMPORT ─────────────────────────────
+// Offline, no-account transfer of a student's practice history between devices.
+// Pure helpers build/parse/validate/merge a versioned JSON snapshot; applying a
+// snapshot writes to localStorage. No network, no new dependencies.
+const PROGRESS_FORMAT = 'preludio-progress';
+const PROGRESS_APP = 'band';
+const PROGRESS_VERSION = 1;
+const PROGRESS_MAX_CHARS = 2 * 1024 * 1024; // ~2 MB safety cap
+const PRE_RESTORE_BACKUP_KEY = 'preludioBandPreRestoreBackup';
+const APP_VERSION = '2.2.4';
+
+function cloneJson(value, fallback) {
+  if (value === null || value === undefined) return fallback;
+  try { return JSON.parse(JSON.stringify(value)); } catch (e) { return fallback; }
+}
+
+function readJsonStore(key, fallback) {
+  try { const raw = LS.getItem(key); return raw ? JSON.parse(raw) : cloneJson(fallback, fallback); }
+  catch (e) { return cloneJson(fallback, fallback); }
+}
+
+function num(value) { const n = Number(value); return Number.isFinite(n) ? n : 0; }
+function nonNegative(value) { return Math.max(0, num(value)); }
+
+function normalizeCompleted(completed) {
+  const out = {};
+  if (!completed || typeof completed !== 'object') return out;
+  Object.keys(completed).forEach(id => {
+    const v = completed[id];
+    if (v === true) { out[id] = { stars: 0 }; return; }
+    if (!v || typeof v !== 'object') return; // drop invalid entries; unknown ids preserved
+    const stars = Math.max(0, Math.min(3, Math.round(num(v.stars))));
+    out[id] = Object.assign({}, v, { stars });
+  });
+  return out;
+}
+
+function normalizeNumberMap(map) {
+  const out = {};
+  if (!map || typeof map !== 'object') return out;
+  Object.keys(map).forEach(k => { const n = num(map[k]); if (n !== 0 || k in map) out[k] = n; });
+  return out;
+}
+
+function normalizeSkills(skills) {
+  const out = {};
+  if (!skills || typeof skills !== 'object') return out;
+  Object.keys(skills).forEach(note => {
+    const s = skills[note] || {};
+    out[note] = {
+      correct: nonNegative(s.correct),
+      wrong: nonNegative(s.wrong),
+      streak: nonNegative(s.streak),
+      lastSeen: nonNegative(s.lastSeen),
+    };
+  });
+  return out;
+}
+
+function normalizeInstrumentProgress(prog) {
+  const p = (prog && typeof prog === 'object') ? prog : {};
+  const base = cloneJson(p, {});
+  return Object.assign(base, {
+    completed: normalizeCompleted(p.completed),
+    xp: nonNegative(p.xp),
+    mastery: normalizeNumberMap(p.mastery),
+    sprints: normalizeNumberMap(p.sprints),
+    skills: normalizeSkills(p.skills),
+    earBest: nonNegative(p.earBest),
+  });
+}
+
+function normalizeProgress(progress) {
+  const out = {};
+  if (!progress || typeof progress !== 'object') return out;
+  Object.keys(progress).forEach(instId => { out[instId] = normalizeInstrumentProgress(progress[instId]); });
+  return out;
+}
+
+function normalizeMotivation(motivation) {
+  const m = (motivation && typeof motivation === 'object') ? cloneJson(motivation, {}) : {};
+  m.days = normalizeNumberMap(m.days);
+  m.badges = (m.badges && typeof m.badges === 'object') ? cloneJson(m.badges, {}) : {};
+  const goal = Number(m.weeklyGoalMinutes);
+  if (!Number.isFinite(goal) || goal <= 0) delete m.weeklyGoalMinutes; else m.weeklyGoalMinutes = goal;
+  if (m.plansCompleted !== undefined) m.plansCompleted = nonNegative(m.plansCompleted);
+  if (m.earPerfects !== undefined) m.earPerfects = nonNegative(m.earPerfects);
+  return m;
+}
+
+function normalizeTutorials(tutorials) {
+  if (!Array.isArray(tutorials)) return [];
+  return tutorials.filter(x => typeof x === 'string');
+}
+
+function normalizeFirstSound(firstSound) {
+  const out = {};
+  if (!firstSound || typeof firstSound !== 'object') return out;
+  Object.keys(firstSound).forEach(k => { out[k] = !!firstSound[k]; });
+  return out;
+}
+
+function normalizeImportedSongs(importedSongs) {
+  const out = {};
+  if (!importedSongs || typeof importedSongs !== 'object') return out;
+  Object.keys(importedSongs).forEach(instId => {
+    const list = importedSongs[instId];
+    if (!Array.isArray(list)) return;
+    out[instId] = list.filter(s => s && typeof s === 'object' && typeof s.id === 'string');
+  });
+  return out;
+}
+
+function readTutorials() {
+  try { const v = JSON.parse(LS.getItem(TUTORIAL_KEY) || '[]'); return normalizeTutorials(v); }
+  catch (e) { return []; }
+}
+
+function readFirstSound() { return normalizeFirstSound(readJsonStore(FIRST_SOUND_KEY, {})); }
+
+// Build a versioned, language-neutral snapshot from current on-device state.
+function buildProgressSnapshot() {
+  return {
+    format: PROGRESS_FORMAT,
+    app: PROGRESS_APP,
+    version: PROGRESS_VERSION,
+    exportedAt: new Date().toISOString(),
+    appVersion: APP_VERSION,
+    student: getStudentName(),
+    progress: normalizeProgress(APP.progress),
+    motivation: normalizeMotivation(getMotivation()),
+    importedSongs: normalizeImportedSongs(readJsonStore(IMPORTED_SONGS_KEY, {})),
+    tutorials: readTutorials(),
+    firstSound: readFirstSound(),
+  };
+}
+
+function serializeProgressSnapshot(snapshot) { return JSON.stringify(snapshot, null, 2); }
+
+// Parse + validate an imported snapshot. Throws { name:'ProgressSnapshotError', message } on any problem.
+function parseProgressSnapshot(text) {
+  if (typeof text !== 'string') throw progressError(t('Progress file is empty or unreadable.'));
+  if (text.length > PROGRESS_MAX_CHARS) throw progressError(t('Progress file is too large.'));
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw progressError(t('Progress file is not valid JSON.')); }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw progressError(t('Progress file is not a Preludio progress snapshot.'));
+  if (data.format !== PROGRESS_FORMAT) throw progressError(t('Progress file is not a Preludio progress snapshot.'));
+  if (data.app !== PROGRESS_APP) throw progressError(t('Progress file is for a different Preludio app.'));
+  if (typeof data.version !== 'number' || !Number.isFinite(data.version)) throw progressError(t('Progress file has no version.'));
+  if (data.version > PROGRESS_VERSION) throw progressError(t('Progress file was made by a newer version of the app.'));
+  if (data.version < 1) throw progressError(t('Progress file has an unsupported version.'));
+  return {
+    format: PROGRESS_FORMAT,
+    app: PROGRESS_APP,
+    version: data.version,
+    exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
+    appVersion: typeof data.appVersion === 'string' ? data.appVersion : '',
+    student: typeof data.student === 'string' ? data.student : '',
+    progress: normalizeProgress(data.progress),
+    motivation: normalizeMotivation(data.motivation),
+    importedSongs: normalizeImportedSongs(data.importedSongs),
+    tutorials: normalizeTutorials(data.tutorials),
+    firstSound: normalizeFirstSound(data.firstSound),
+  };
+}
+
+function progressError(message) { const e = new Error(message); e.name = 'ProgressSnapshotError'; return e; }
+
+// Counts for the import preview. Unknown lesson ids are preserved but not counted.
+function getProgressImportPreview(snapshot) {
+  const progress = snapshot.progress || {};
+  let lessonsCompleted = 0;
+  let totalXp = 0;
+  let secondsPracticed = 0;
+  const instruments = Object.keys(progress);
+  instruments.forEach(instId => {
+    const p = progress[instId] || {};
+    lessonsCompleted += Object.keys(p.completed || {}).length;
+    totalXp += nonNegative(p.xp);
+  });
+  const m = snapshot.motivation || {};
+  const days = m.days || {};
+  Object.keys(days).forEach(d => { secondsPracticed += nonNegative(days[d]); });
+  const importedSongs = snapshot.importedSongs || {};
+  let importedSongCount = 0;
+  Object.keys(importedSongs).forEach(instId => { importedSongCount += (importedSongs[instId] || []).length; });
+  return {
+    student: snapshot.student || '',
+    exportedAt: snapshot.exportedAt || '',
+    instruments,
+    instrumentCount: instruments.length,
+    lessonsCompleted,
+    totalXp,
+    minutesPracticed: Math.round(secondsPracticed / 60),
+    importedSongCount,
+  };
+}
+
+function mergeNumberMap(a, b) {
+  const out = {};
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  keys.forEach(k => { out[k] = Math.max(num((a || {})[k]), num((b || {})[k])); });
+  return out;
+}
+
+function mergeCompleted(a, b) {
+  const out = {};
+  const ids = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  ids.forEach(id => {
+    const av = (a || {})[id], bv = (b || {})[id];
+    const aStars = av ? num(av.stars) : -1, bStars = bv ? num(bv.stars) : -1;
+    const winner = bStars > aStars ? (bv || {}) : (av || {});
+    out[id] = Object.assign({}, winner, { stars: Math.max(0, Math.max(aStars, bStars)) });
+  });
+  return out;
+}
+
+function mergeSkills(a, b) {
+  const out = {};
+  const notes = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  notes.forEach(note => {
+    const as = (a || {})[note] || {}, bs = (b || {})[note] || {};
+    out[note] = {
+      correct: Math.max(num(as.correct), num(bs.correct)),
+      wrong: Math.max(num(as.wrong), num(bs.wrong)),
+      streak: Math.max(num(as.streak), num(bs.streak)),
+      lastSeen: Math.max(num(as.lastSeen), num(bs.lastSeen)),
+    };
+  });
+  return out;
+}
+
+function mergeInstrumentProgress(local, incoming) {
+  const a = normalizeInstrumentProgress(local), b = normalizeInstrumentProgress(incoming);
+  const out = Object.assign({}, a, b);
+  out.completed = mergeCompleted(a.completed, b.completed);
+  out.xp = Math.max(a.xp, b.xp);
+  out.mastery = mergeNumberMap(a.mastery, b.mastery);
+  out.sprints = mergeNumberMap(a.sprints, b.sprints);
+  out.skills = mergeSkills(a.skills, b.skills);
+  out.earBest = Math.max(a.earBest, b.earBest);
+  return out;
+}
+
+function mergeProgress(localProgress, incomingProgress) {
+  const out = {};
+  const ids = new Set([...Object.keys(localProgress || {}), ...Object.keys(incomingProgress || {})]);
+  ids.forEach(instId => { out[instId] = mergeInstrumentProgress((localProgress || {})[instId], (incomingProgress || {})[instId]); });
+  return out;
+}
+
+function mergeBadges(a, b) {
+  const out = {};
+  const ids = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  ids.forEach(id => {
+    const av = (a || {})[id], bv = (b || {})[id];
+    if (!av) { out[id] = bv; return; }
+    if (!bv) { out[id] = av; return; }
+    out[id] = String(av) <= String(bv) ? av : bv; // earliest date wins
+  });
+  return out;
+}
+
+function mergeMotivation(localM, incomingM) {
+  const a = normalizeMotivation(localM), b = normalizeMotivation(incomingM);
+  const out = Object.assign({}, a, b);
+  out.days = mergeNumberMap(a.days, b.days);
+  out.badges = mergeBadges(a.badges, b.badges);
+  // Keep local weekly goal if set, else incoming.
+  if (Number.isFinite(Number(a.weeklyGoalMinutes)) && a.weeklyGoalMinutes > 0) out.weeklyGoalMinutes = a.weeklyGoalMinutes;
+  else if (Number.isFinite(Number(b.weeklyGoalMinutes)) && b.weeklyGoalMinutes > 0) out.weeklyGoalMinutes = b.weeklyGoalMinutes;
+  else delete out.weeklyGoalMinutes;
+  out.plansCompleted = Math.max(num(a.plansCompleted), num(b.plansCompleted));
+  out.earPerfects = Math.max(num(a.earPerfects), num(b.earPerfects));
+  return out;
+}
+
+function mergeImportedSongs(localSongs, incomingSongs) {
+  const out = {};
+  const a = normalizeImportedSongs(localSongs), b = normalizeImportedSongs(incomingSongs);
+  const ids = new Set([...Object.keys(a), ...Object.keys(b)]);
+  ids.forEach(instId => {
+    const list = [];
+    const seen = new Set();
+    [...(a[instId] || []), ...(b[instId] || [])].forEach(song => {
+      if (seen.has(song.id)) return; // local wins on conflict (local first)
+      seen.add(song.id); list.push(song);
+    });
+    out[instId] = list;
+  });
+  return out;
+}
+
+function mergeTutorials(a, b) { return [...new Set([...normalizeTutorials(a), ...normalizeTutorials(b)])]; }
+function mergeFirstSound(a, b) {
+  const out = {};
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  keys.forEach(k => { out[k] = !!((a || {})[k] || (b || {})[k]); });
+  return out;
+}
+
+// Pure merge: commutative + idempotent for the documented fields.
+function mergeProgressSnapshots(localSnapshot, incomingSnapshot) {
+  const local = localSnapshot || {};
+  const incoming = incomingSnapshot || {};
+  return {
+    progress: mergeProgress(local.progress, incoming.progress),
+    motivation: mergeMotivation(local.motivation, incoming.motivation),
+    importedSongs: mergeImportedSongs(local.importedSongs, incoming.importedSongs),
+    tutorials: mergeTutorials(local.tutorials, incoming.tutorials),
+    firstSound: mergeFirstSound(local.firstSound, incoming.firstSound),
+    student: (local.student && local.student.trim()) ? local.student : (incoming.student || ''),
+  };
+}
+
+// ── Applying snapshots to storage ───────────────────────────────────────────
+function currentTransferableState() {
+  return {
+    progress: normalizeProgress(APP.progress),
+    motivation: normalizeMotivation(getMotivation()),
+    importedSongs: normalizeImportedSongs(readJsonStore(IMPORTED_SONGS_KEY, {})),
+    tutorials: readTutorials(),
+    firstSound: readFirstSound(),
+    student: getStudentName(),
+  };
+}
+
+function backupBeforeRestore() {
+  try { LS.setItem(PRE_RESTORE_BACKUP_KEY, JSON.stringify(currentTransferableState())); } catch (e) {}
+}
+
+function writeTransferableState(state) {
+  APP.progress = cloneJson(state.progress, {});
+  saveProgress();
+  APP.motivation = cloneJson(state.motivation, {});
+  saveMotivation();
+  try { LS.setItem(IMPORTED_SONGS_KEY, JSON.stringify(state.importedSongs || {})); } catch (e) {}
+  try { LS.setItem(TUTORIAL_KEY, JSON.stringify(state.tutorials || [])); } catch (e) {}
+  try { LS.setItem(FIRST_SOUND_KEY, JSON.stringify(state.firstSound || {})); } catch (e) {}
+  if (typeof state.student === 'string') setStudentName(state.student);
+}
+
+// mode: 'replace' (exact copy) | 'merge' (safe union with local). Idempotent.
+function applyProgressSnapshot(snapshot, mode) {
+  const incoming = {
+    progress: snapshot.progress || {},
+    motivation: snapshot.motivation || {},
+    importedSongs: snapshot.importedSongs || {},
+    tutorials: snapshot.tutorials || [],
+    firstSound: snapshot.firstSound || {},
+    student: snapshot.student || '',
+  };
+  backupBeforeRestore();
+  let next;
+  if (mode === 'merge') {
+    const local = currentTransferableState();
+    next = mergeProgressSnapshots(local, incoming);
+  } else {
+    next = {
+      progress: normalizeProgress(incoming.progress),
+      motivation: normalizeMotivation(incoming.motivation),
+      importedSongs: normalizeImportedSongs(incoming.importedSongs),
+      tutorials: normalizeTutorials(incoming.tutorials),
+      firstSound: normalizeFirstSound(incoming.firstSound),
+      student: incoming.student || '',
+    };
+  }
+  writeTransferableState(next);
+  evaluateBadges();
+  return next;
+}
+
+function restorePreRestoreBackup() {
+  let backup;
+  try { backup = JSON.parse(LS.getItem(PRE_RESTORE_BACKUP_KEY) || 'null'); } catch (e) { backup = null; }
+  if (!backup || typeof backup !== 'object') return false;
+  writeTransferableState(backup);
+  try { LS.removeItem(PRE_RESTORE_BACKUP_KEY); } catch (e) {}
+  evaluateBadges();
+  return true;
+}
+
+function hasPreRestoreBackup() {
+  try { return !!LS.getItem(PRE_RESTORE_BACKUP_KEY); } catch (e) { return false; }
+}
+
+function downloadText(filename, text) {
+  try {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    if (document.body && document.body.appendChild) { document.body.appendChild(a); a.click(); a.remove(); }
+    else a.click();
+    if (URL.revokeObjectURL) setTimeout(() => URL.revokeObjectURL(url), 0);
+    return true;
+  } catch (e) { return false; }
+}
+
+function progressExportFilename() {
+  return 'preludio-band-progress-' + todayKey() + '.json';
+}
+
 // ── MOTIVATION: STREAKS, MINUTES, BADGES ────────────────────────────────────
 const MOTIVATION_KEY = 'preludioBandMotivation';
 const MAX_SESSION_SECONDS = 30 * 60; // ignore implausible idle stretches
@@ -1739,6 +2142,25 @@ function renderSelectScreen() {
     </div>`;
 }
 
+// Preview for a pending portable-progress import. Pure read; storage untouched.
+function renderProgressImportPreview() {
+  const snap = APP.pendingProgressImport;
+  if (!snap) return '';
+  const p = getProgressImportPreview(snap);
+  const student = p.student ? escapeHtml(p.student) : t('No name');
+  const when = p.exportedAt ? escapeHtml(p.exportedAt.slice(0, 10)) : '';
+  return `
+    <div class="progress-import-preview" role="group" aria-label="${t('Restore progress')}">
+      <p class="settings-desc"><strong>${student}</strong>${when ? ' · ' + when : ''}</p>
+      <p class="settings-desc">${tFill('{instruments} instrument(s) · {lessons} lessons · {xp} XP · {minutes} min practiced', { instruments: p.instrumentCount, lessons: p.lessonsCompleted, xp: p.totalXp, minutes: p.minutesPracticed })}${p.importedSongCount ? ' · ' + tFill('{n} imported song(s)', { n: p.importedSongCount }) : ''}</p>
+      <div class="settings-row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn btn-primary" data-action="apply-progress-replace">${t('Replace this device')}</button>
+        <button class="btn btn-secondary" data-action="apply-progress-merge">${t('Merge with this device')}</button>
+        <button class="btn btn-secondary" data-action="cancel-progress-import">${t('Cancel')}</button>
+      </div>
+    </div>`;
+}
+
 // ── RENDER: SETTINGS SCREEN ────────────────────────────────────────────────
 function renderSettingsScreen() {
   const name = getStudentName();
@@ -1768,6 +2190,17 @@ function renderSettingsScreen() {
             <input type="text" id="settings-name-input" class="settings-input" value="${escapeHtml(name)}" maxlength="50" autocomplete="off" />
             <button class="btn btn-primary" data-action="save-settings-name">${t('Save')}</button>
           </div>
+        </div>
+        <div class="settings-section">
+          <label class="settings-label">${t('Move progress to another device')}</label>
+          <p class="settings-desc">${t('Save your progress to a file and restore it on another device. No account, no upload. The file includes your name and practice history. Keep it private.')}</p>
+          <div class="settings-row" style="flex-wrap:wrap;gap:8px">
+            <button class="btn btn-primary" data-action="export-progress">${t('Save progress file')}</button>
+            <button class="btn btn-secondary" data-action="choose-progress-file">${t('Restore from file')}</button>
+          </div>
+          <input type="file" id="import-progress-input" accept="application/json,.json" style="display:none" />
+          ${renderProgressImportPreview()}
+          ${hasPreRestoreBackup() ? `<button class="btn btn-secondary" data-action="undo-restore">${t('Undo last restore')}</button>` : ''}
         </div>
         <div class="settings-section">
           <label class="settings-label">${t('Reset progress')}</label>
@@ -3982,6 +4415,50 @@ function handleAction(action, el) {
       break;
     }
 
+    case 'export-progress': {
+      const snapshot = buildProgressSnapshot();
+      const ok = downloadText(progressExportFilename(), serializeProgressSnapshot(snapshot));
+      showToast(ok ? t('Progress file saved.') : t('Could not save the file.'));
+      break;
+    }
+
+    case 'choose-progress-file': {
+      const input = document.getElementById('import-progress-input');
+      if (input) input.click();
+      break;
+    }
+
+    case 'apply-progress-replace': {
+      if (!APP.pendingProgressImport) break;
+      applyProgressSnapshot(APP.pendingProgressImport, 'replace');
+      APP.pendingProgressImport = null;
+      render();
+      showToast(t('Progress restored on this device.'));
+      break;
+    }
+
+    case 'apply-progress-merge': {
+      if (!APP.pendingProgressImport) break;
+      applyProgressSnapshot(APP.pendingProgressImport, 'merge');
+      APP.pendingProgressImport = null;
+      render();
+      showToast(t('Progress merged on this device.'));
+      break;
+    }
+
+    case 'cancel-progress-import': {
+      APP.pendingProgressImport = null;
+      render();
+      break;
+    }
+
+    case 'undo-restore': {
+      const ok = restorePreRestoreBackup();
+      render();
+      showToast(ok ? t('Restore undone.') : t('Nothing to undo.'));
+      break;
+    }
+
     case 'reset-progress': {
       if (!confirm(tx('Reset all progress for all instruments? This cannot be undone.'))) return;
       APP.progress = {};
@@ -4763,6 +5240,27 @@ document.addEventListener('change', (e) => {
     m.sound = input.value || 'click';
     if (m.running) AudioEngine.playClick(false, 0, metronomeClickOpts(m));
     renderToolWidget();
+    return;
+  }
+  if (input.id === 'import-progress-input') {
+    if (!input.files || !input.files[0]) return;
+    const progressFile = input.files[0];
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const snapshot = parseProgressSnapshot(String(reader.result || ''));
+        APP.pendingProgressImport = snapshot;
+        render();
+      } catch (err) {
+        APP.pendingProgressImport = null;
+        showToast(err && err.message ? err.message : t('Could not read that progress file.'));
+        render();
+      } finally {
+        input.value = '';
+      }
+    };
+    reader.onerror = () => { showToast(t('Could not read that progress file.')); input.value = ''; };
+    reader.readAsText(progressFile);
     return;
   }
   if (input.id !== 'import-file-input' || !input.files || !input.files[0]) return;

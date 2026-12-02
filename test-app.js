@@ -89,7 +89,12 @@ return { handleAction, renderCompletePhase, CURRICULUM, APP, IMPORTED_SONGS_KEY,
   renderFirstSoundScreen, renderLookupScreen, getFirstSoundSeen, markFirstSoundSeen,
   FIRST_SOUND_CONTENT, renderSongPresentPhase,
   clampSpeed, msPerBeatAt, renderSongSpeedControl, songSpeedLabelText,
-  getTutorialSeen, markTutorialSeen, buildTutorialSlides, renderTutorialScreen, renderMapScreen };
+  getTutorialSeen, markTutorialSeen, buildTutorialSlides, renderTutorialScreen, renderMapScreen,
+  buildProgressSnapshot, serializeProgressSnapshot, parseProgressSnapshot,
+  getProgressImportPreview, mergeProgressSnapshots, mergeProgress, mergeMotivation,
+  mergeCompleted, mergeSkills, mergeBadges, mergeNumberMap, applyProgressSnapshot,
+  restorePreRestoreBackup, hasPreRestoreBackup, currentTransferableState,
+  progressExportFilename, PROGRESS_FORMAT, PROGRESS_APP, PROGRESS_VERSION, renderSettingsScreen };
 `);
 const api = sandbox(document, localStorage, {}, navigator, FakeMediaRecorder, URL, Blob, Audio);
 
@@ -1304,6 +1309,139 @@ const fluteNotes = flute.lessons.filter(l => !l.type);
   check(api.APP.songSpeed === 0.5, 'the slower action stops at the 50% floor');
   api.APP.songSpeed = 1;
   delete store['preludioBandSongSpeed'];
+}
+
+
+// ── Portable progress: versioned export / import / merge ───────────────────
+{
+  const snap = {
+    format: 'preludio-progress', app: 'band', version: 1,
+    exportedAt: '2026-12-01T00:00:00.000Z', appVersion: '2.2.4', student: 'Ava',
+    progress: { flute: { completed: { 'fl-n1': { stars: 3 }, 'fl-n2': { stars: 1 } }, xp: 120, mastery: { 'fl-n1': 2 }, skills: { 'fl-n1': { correct: 4, wrong: 1, streak: 2, lastSeen: 1000 } }, sprints: { 'flute:notes': 15 }, earBest: 5 } },
+    motivation: { days: { '2026-11-30': 600, '2026-11-29': 120 }, badges: { 'first-steps': '2026-11-30T00:00:00.000Z' }, weeklyGoalMinutes: 60, plansCompleted: 1, earPerfects: 0 },
+    importedSongs: { flute: [{ id: 'imported-1', type: 'song', noteIds: [], noteName: 'X' }] },
+    tutorials: ['flute'], firstSound: { flute: true },
+  };
+
+  // 1. Round-trip
+  const round = api.parseProgressSnapshot(api.serializeProgressSnapshot(snap));
+  check(round.format === 'preludio-progress', 'round-trip keeps format');
+  check(round.app === 'band', 'round-trip keeps app');
+  check(round.version === 1, 'round-trip keeps version');
+  check(round.student === 'Ava', 'round-trip keeps student');
+  check(round.progress.flute.completed['fl-n1'].stars === 3, 'round-trip keeps stars');
+  check(round.progress.flute.xp === 120, 'round-trip keeps xp');
+  check(round.motivation.days['2026-11-30'] === 600, 'round-trip keeps practice minutes');
+  check(round.importedSongs.flute.length === 1, 'round-trip keeps imported songs');
+  check(round.tutorials.includes('flute'), 'round-trip keeps tutorials');
+  check(round.firstSound.flute === true, 'round-trip keeps first-sound');
+
+  // 2. Rejection: invalid input, storage untouched
+  const throws = (text) => { try { api.parseProgressSnapshot(text); return false; } catch (e) { return e.name === 'ProgressSnapshotError'; } };
+  check(throws('not json'), 'rejects malformed JSON');
+  check(throws(JSON.stringify({ ...snap, format: 'nope' })), 'rejects wrong format');
+  check(throws(JSON.stringify({ ...snap, app: 'recorder' })), 'rejects wrong app');
+  check(throws(JSON.stringify({ ...snap, version: 999 })), 'rejects newer version');
+  check(throws(JSON.stringify({ ...snap, version: 0 })), 'rejects unsupported version');
+  check(throws(JSON.stringify({ ...snap, version: 'x' })), 'rejects non-numeric version');
+  const noVersion = { ...snap }; delete noVersion.version;
+  check(throws(JSON.stringify(noVersion)), 'rejects missing version');
+  check(throws(''), 'rejects empty input');
+  check(throws(JSON.stringify(snap).slice(0, 50)), 'rejects truncated JSON');
+
+  // 3. Preview counts; unknown ids preserved but not counted against real lessons
+  const preview = api.getProgressImportPreview(api.parseProgressSnapshot(JSON.stringify(snap)));
+  check(preview.lessonsCompleted === 2, 'preview counts completed lessons');
+  check(preview.totalXp === 120, 'preview counts XP');
+  check(preview.instrumentCount === 1, 'preview counts instruments');
+  check(preview.minutesPracticed === 12, 'preview counts practice minutes');
+  check(preview.importedSongCount === 1, 'preview counts imported songs');
+
+  // 4. mergeNumberMap: max
+  check(JSON.stringify(api.mergeNumberMap({ a: 1, b: 5 }, { a: 3, c: 2 })) === JSON.stringify({ a: 3, b: 5, c: 2 }), 'mergeNumberMap takes max');
+
+  // 5. mergeCompleted: union + max stars
+  const mc = api.mergeCompleted({ x: { stars: 1 }, y: { stars: 3 } }, { x: { stars: 2 }, z: { stars: 0 } });
+  check(mc.x.stars === 2 && mc.y.stars === 3 && mc.z.stars === 0 && Object.keys(mc).length === 3, 'mergeCompleted unions ids and takes max stars');
+
+  // 6. mergeSkills: max per field
+  const ms = api.mergeSkills({ n: { correct: 2, wrong: 1, streak: 3, lastSeen: 5 } }, { n: { correct: 1, wrong: 4, streak: 0, lastSeen: 9 } });
+  check(ms.n.correct === 2 && ms.n.wrong === 4 && ms.n.streak === 3 && ms.n.lastSeen === 9, 'mergeSkills takes max per field');
+
+  // 7. mergeBadges: union + earliest date
+  const mb = api.mergeBadges({ a: '2026-11-30T00:00:00.000Z' }, { a: '2026-12-01T00:00:00.000Z', b: '2026-12-01T00:00:00.000Z' });
+  check(mb.a === '2026-11-30T00:00:00.000Z' && mb.b === '2026-12-01T00:00:00.000Z', 'mergeBadges keeps earliest date');
+
+  // 8. mergeMotivation
+  const mm = api.mergeMotivation({ days: { '2026-11-30': 100 }, badges: {}, weeklyGoalMinutes: 45 }, { days: { '2026-11-30': 200, '2026-11-29': 50 }, badges: {}, weeklyGoalMinutes: 30 });
+  check(mm.days['2026-11-30'] === 200 && mm.days['2026-11-29'] === 50, 'mergeMotivation max minutes per day');
+  check(mm.weeklyGoalMinutes === 45, 'mergeMotivation keeps local weekly goal');
+  const mm2 = api.mergeMotivation({ days: {} }, { days: {}, weeklyGoalMinutes: 60 });
+  check(mm2.weeklyGoalMinutes === 60, 'mergeMotivation uses incoming goal when local unset');
+
+  // 9. mergeProgressSnapshots: idempotent + monotonic + commutative-ish
+  const local = {
+    progress: { flute: { completed: { a: { stars: 1 } }, xp: 10, mastery: { a: 1 }, skills: { a: { correct: 1, wrong: 0, streak: 1, lastSeen: 1 } }, sprints: {}, earBest: 0 } },
+    motivation: { days: { '2026-11-30': 100 }, badges: {}, weeklyGoalMinutes: 60 },
+    importedSongs: {}, tutorials: ['flute'], firstSound: { flute: true }, student: 'Local',
+  };
+  const incoming = {
+    progress: { flute: { completed: { a: { stars: 3 }, b: { stars: 2 } }, xp: 8, mastery: { a: 2 }, skills: { a: { correct: 0, wrong: 2, streak: 0, lastSeen: 5 } }, sprints: {}, earBest: 1 } },
+    motivation: { days: { '2026-11-30': 50, '2026-11-29': 80 }, badges: { x: '2026-11-29T00:00:00.000Z' } },
+    importedSongs: {}, tutorials: ['flute', 'clarinet'], firstSound: { clarinet: true }, student: 'Incoming',
+  };
+  const merged = api.mergeProgressSnapshots(local, incoming);
+  // monotonic: no local counter reduced
+  check(merged.progress.flute.xp >= 10, 'merge never reduces local XP');
+  check(merged.progress.flute.completed.a.stars === 3, 'merge raises stars to max');
+  check(merged.progress.flute.completed.b.stars === 2, 'merge unions incoming lessons');
+  check(merged.progress.flute.skills.a.correct === 1 && merged.progress.flute.skills.a.wrong === 2, 'merge skills max');
+  check(merged.motivation.days['2026-11-30'] === 100, 'merge keeps max local minutes');
+  check(merged.tutorials.includes('clarinet') && merged.tutorials.includes('flute'), 'merge unions tutorials');
+  check(merged.firstSound.clarinet === true && merged.firstSound.flute === true, 'merge ORs first-sound');
+  check(merged.student === 'Local', 'merge keeps local student name');
+  // idempotent: merging incoming again changes nothing
+  const mergedTwice = api.mergeProgressSnapshots(merged, incoming);
+  check(JSON.stringify(mergedTwice) === JSON.stringify(merged), 'merge is idempotent');
+
+  // 10. applyProgressSnapshot Replace + backup + undo
+  const prevProgress = JSON.parse(JSON.stringify(api.APP.progress));
+  api.APP.progress = { flute: { completed: { keep: { stars: 3 } }, xp: 99, mastery: {}, sprints: {}, skills: {}, earBest: 0 } };
+  api.APP.motivation = { days: { '2026-11-30': 999 }, badges: {}, weeklyGoalMinutes: 60 };
+  api.applyProgressSnapshot(api.parseProgressSnapshot(JSON.stringify(snap)), 'replace');
+  check(api.APP.progress.flute.xp === 120, 'replace sets progress from snapshot');
+  check(!api.APP.progress.flute.completed.keep, 'replace removes local-only data');
+  check(api.hasPreRestoreBackup(), 'replace creates a pre-restore backup');
+  const undone = api.restorePreRestoreBackup();
+  check(undone === true, 'undo reports success');
+  check(api.APP.progress.flute.completed.keep && api.APP.progress.flute.completed.keep.stars === 3, 'undo restores prior local progress');
+  check(!api.hasPreRestoreBackup(), 'undo clears backup');
+  api.APP.progress = prevProgress;
+
+  // 11. applyProgressSnapshot Merge never reduces local
+  api.APP.progress = { flute: { completed: {}, xp: 500, mastery: {}, sprints: {}, skills: {}, earBest: 0 } };
+  api.APP.motivation = { days: {}, badges: {}, weeklyGoalMinutes: 60 };
+  api.applyProgressSnapshot(api.parseProgressSnapshot(JSON.stringify(snap)), 'merge');
+  check(api.APP.progress.flute.xp === 500, 'apply merge keeps higher local XP');
+  check(api.APP.progress.flute.completed['fl-n1'].stars === 3, 'apply merge unions incoming lessons');
+
+  // Settings screen renders the portable-progress section
+  api.APP.pendingProgressImport = null;
+  const settingsHtml = api.renderSettingsScreen();
+  check(settingsHtml.includes('data-action="export-progress"'), 'settings offers export');
+  check(settingsHtml.includes('data-action="choose-progress-file"'), 'settings offers restore');
+  check(settingsHtml.includes('id="import-progress-input"'), 'settings has hidden progress file input');
+
+  // Preview renders when a pending import exists
+  api.APP.pendingProgressImport = api.parseProgressSnapshot(JSON.stringify(snap));
+  const previewHtml = api.renderSettingsScreen();
+  check(previewHtml.includes('data-action="apply-progress-replace"'), 'preview offers Replace');
+  check(previewHtml.includes('data-action="apply-progress-merge"'), 'preview offers Merge');
+  check(previewHtml.includes('data-action="cancel-progress-import"'), 'preview offers Cancel');
+  api.APP.pendingProgressImport = null;
+
+  // 12. export filename shape
+  check(/^preludio-band-progress-\d{4}-\d{2}-\d{2}\.json$/.test(api.progressExportFilename()), 'export filename is dated JSON');
 }
 
   if (failures.length) console.log(failures.join('\n'));
