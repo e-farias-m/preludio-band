@@ -2968,3 +2968,8 @@ main#app:focus { outline: none; }
   border-radius: var(--r-md);
   box-shadow: var(--shadow-card, none);
 }
+
+/* Home hero: three labelled icon buttons (shared with Ukulele) */
+.icon-btn.labeled { width: auto; min-width: 56px; height: auto; padding: 5px 8px; border-radius: 12px; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.1; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); cursor: pointer; }
+.icon-btn.labeled .icon-label { font-size: 10px; font-weight: 700; }
+.icon-btn.labeled:hover { border-color: var(--accent-warm); background: var(--bg-highlight); }

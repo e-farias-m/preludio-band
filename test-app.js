@@ -1019,8 +1019,8 @@ const fluteNotes = flute.lessons.filter(l => !l.type);
   check(!/#[0-9A-Fa-f]{6}/.test(fing), 'fingering SVG has no baked hex colors');
 
   api.getMotivation();
-  check(api.renderSelectScreen().includes('data-action="toggle-theme"'),
-    'the home screen exposes a theme toggle');
+  check(api.renderSettingsScreen().includes('data-action="toggle-theme"'),
+    'the theme toggle lives in settings');
 
   if (saved === undefined) delete store['preludioBandTheme']; else store['preludioBandTheme'] = saved;
 }

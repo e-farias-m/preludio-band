@@ -2604,3 +2604,6 @@ const PROGRESS_FR = {
 };
 Object.assign(TRANSLATIONS.pt, PROGRESS_PT);
 Object.assign(TRANSLATIONS.fr, PROGRESS_FR);
+
+Object.assign(TRANSLATIONS.pt, { "First sounds": "Primeiros sons" });
+Object.assign(TRANSLATIONS.fr, { "First sounds": "Premiers sons" });
