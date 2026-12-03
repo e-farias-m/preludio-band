@@ -2135,9 +2135,10 @@ function renderSelectScreen() {
       ${motivationHtml}
       ${digestHtml}
       ${instrumentArea}
+      ${picking ? '' : supportHtml}
       ${badgesHtml}
       ${reportHtml}
-      ${supportHtml}
+      ${picking ? supportHtml : ''}
       <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.4</div>
     </div>`;
 }
