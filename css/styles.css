@@ -257,6 +257,24 @@ button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2
   margin-top: -8px;
 }
 
+/* Home header: wordmark left, three labelled actions at the same level (Ukulele style) */
+header.app-header.select-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 20px 24px 16px;
+}
+header.app-header.select-hero .wordmark { margin-bottom: 0; }
+header.app-header.select-hero .select-hero-settings {
+  margin-left: auto;
+  padding: 0;
+  margin-top: 0;
+}
+/* Instrument-picking keeps the old centred intro */
+.select-screen.picking > .select-headline,
+.select-screen.picking > .select-sub { text-align: center; padding: 24px 24px 0; }
+
 .instrument-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

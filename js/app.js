@@ -2119,19 +2119,19 @@ function renderSelectScreen() {
   }
 
   return `
-    <div class="screen active select-screen">
-      <div class="select-hero">
+    <div class="screen active select-screen${picking ? ' picking' : ''}">
+      <header class="app-header select-hero">
         <div class="wordmark">
           <img class="wordmark-logo-full" src="${logoSrc()}" alt="Preludio Band" />
         </div>
-        <div class="select-headline">${headline}</div>
-        <div class="select-sub">${sub}</div>
-      </div>
-      <div class="select-hero-settings">
-        <button class="icon-btn labeled" data-action="open-practice" aria-label="${t('Practice')}" title="${t('Practice')}">🎯<span class="icon-label">${t('Practice')}</span></button>
-        <button class="icon-btn labeled" data-action="open-first-sound" aria-label="${t('First sounds')}" title="${t('First sounds')}">♪<span class="icon-label">${t('First sounds')}</span></button>
-        <button class="icon-btn labeled" data-action="open-settings" aria-label="${t('Settings')}" title="${t('Settings')}">⚙<span class="icon-label">${t('Settings')}</span></button>
-      </div>
+        <div class="header-actions select-hero-settings">
+          <button class="icon-btn labeled" data-action="open-practice" aria-label="${t('Practice')}" title="${t('Practice')}">🎯<span class="icon-label">${t('Practice')}</span></button>
+          <button class="icon-btn labeled" data-action="open-first-sound" aria-label="${t('First sounds')}" title="${t('First sounds')}">♪<span class="icon-label">${t('First sounds')}</span></button>
+          <button class="icon-btn labeled" data-action="open-settings" aria-label="${t('Settings')}" title="${t('Settings')}">⚙<span class="icon-label">${t('Settings')}</span></button>
+        </div>
+      </header>
+      <div class="select-headline">${headline}</div>
+      <div class="select-sub">${sub}</div>
       ${motivationHtml}
       ${digestHtml}
       ${instrumentArea}
