@@ -2087,6 +2087,12 @@ function renderFocusCard(inst) {
     </div>`;
 }
 
+// Shared support tile markup — used on the instrument-picking screen, the
+// focused home screen and the lesson map so all three stay in sync.
+function supportCardHtml() {
+  return `<a class="support-card" href="https://ko-fi.com/preludio" target="_blank" rel="noopener noreferrer"><span class="support-card-icon" aria-hidden="true">☕</span><span class="support-card-copy"><strong>${t('Support Preludio (optional)')}</strong><small>${t('Free to use. Tips are voluntary and grant no extra rights.')}</small></span><span class="support-card-arrow" aria-hidden="true">›</span></a>`;
+}
+
 function renderSelectScreen() {
   const savedId = getSavedInstrument();
   const savedInst = savedId && CURRICULUM[savedId] && CURRICULUM[savedId].available
@@ -2098,7 +2104,7 @@ function renderSelectScreen() {
   const motivationHtml = studentName ? renderStudentCard(studentName) : '';
   const digestHtml = studentName ? renderDigestCard(studentName) : '';
   const badgesHtml = studentName ? renderBadgeShelf() : '';
-  const supportHtml = `<a class="support-card" href="https://ko-fi.com/preludio" target="_blank" rel="noopener noreferrer"><span class="support-card-icon" aria-hidden="true">☕</span><span class="support-card-copy"><strong>${t('Support Preludio (optional)')}</strong><small>${t('Free to use. Tips are voluntary and grant no extra rights.')}</small></span><span class="support-card-arrow" aria-hidden="true">›</span></a>`;
+  const supportHtml = supportCardHtml();
   const reportHtml = studentName
     ? `<button class="btn btn-secondary report-open" data-action="open-report">\u{1F4CB} ${t('Progress report')}</button>`
     : '';
@@ -2139,7 +2145,7 @@ function renderSelectScreen() {
       ${badgesHtml}
       ${reportHtml}
       ${picking ? supportHtml : ''}
-      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v2.2.4</div>
+      <div class="version-badge" data-action="show-analytics" style="cursor:pointer">v${APP_VERSION}</div>
     </div>`;
 }
 
@@ -2360,7 +2366,7 @@ function renderMapScreen() {
   const bestLine = practiceReady && (bestSight || bestFinger)
     ? `<div class="practice-banner-best">${tFill('Best: {sight} names · {finger} fingerings', { sight: bestSight, finger: bestFinger })}</div>`
     : '';
-  const supportHtml = `<a class="support-card" href="https://ko-fi.com/preludio" target="_blank" rel="noopener noreferrer"><span class="support-card-icon" aria-hidden="true">☕</span><span class="support-card-copy"><strong>${t('Support Preludio (optional)')}</strong><small>${t('Free to use. Tips are voluntary and grant no extra rights.')}</small></span><span class="support-card-arrow" aria-hidden="true">›</span></a>`;
+  const supportHtml = supportCardHtml();
 
   const nodes = inst.lessons.map((lesson, i) => {
     const unlocked = isLessonUnlocked(APP.instrumentId, i);
